@@ -18,7 +18,7 @@ style: |
   .cats { position: absolute; left: 0; right: 0; top: 62%; display: flex; justify-content: space-around; }
   .cat { width: 130px; text-align: center; }
   .cat .v { font-size: 24px; font-weight: 700; color: #5b6573; margin-top: -40px; height: 40px; }
-  .xl { display: flex; justify-content: space-around; margin-left: 62px; padding-top: 10px; border-top: 1px solid #d9dee5; }
+  .xl { display: flex; justify-content: space-around; margin-left: 62px; padding-top: 14px; border-top: 1px solid #d9dee5; }
   .xl div { width: 180px; text-align: center; font-size: 18px; font-weight: 700; color: #14365d; line-height: 1.25; }
   .xl div span { display: block; font-weight: 400; color: #2c3747; }
   .xa { text-align: center; margin-left: 62px; font-size: 16px; color: #5b6573; margin-top: 8px; }
@@ -34,7 +34,7 @@ style: |
   section { align-content: start; line-height: normal; }
   h1 { padding-bottom: 0; border-bottom: none; margin-bottom: 11px; }
   section::after { display: none; }
-  section::before { content: "16"; position: absolute; font-size: 18px; color: #8a95a3; padding: 0; right: 40px; bottom: 24px; }
+  section::before { content: "23"; position: absolute; font-size: 18px; color: #8a95a3; padding: 0; right: 40px; bottom: 24px; }
   svg text { font-family: "Inter", sans-serif; }
   .iv { display: block; font-size: 14px; color: #8a95a3; font-weight: 400; }
   td { vertical-align: top; }
@@ -49,30 +49,29 @@ style: |
   .tb table { font-size: 19px; width: 100%; margin-top: 0; }
   .tb td, .tb th { padding: 8px 14px; }
   .tb td.n, .tb th.n { text-align: right; }
-  .side li { font-size: 18px; margin-bottom: 9px; }
-  .tb td:first-child { white-space: nowrap; }
-  .tb td { vertical-align: top; }
+  .chart { flex: 2.3; }
+  .chart svg { height: 520px; width: auto; }
+  .cols { height: 560px; }
+  .big { font-size: 30px; font-weight: 700; color: #14365d; line-height: 1.3; border-left: 6px solid #14365d; padding-left: 20px; }
+  .wide { height: 520px; display: flex; flex-direction: column; justify-content: center; }
+  .wide li { font-size: 23px; margin-bottom: 14px; }
+  .side li.s { font-size: 21px; }
+  .box { margin-top: 18px; font-size: 26px; font-weight: 700; color: #14365d; border-left: 6px solid #14365d; padding-left: 20px; }
+  .wide { height: 545px; justify-content: flex-start; padding-top: 14px; }
+  .wide li { font-size: 30px; line-height: 1.4; margin-bottom: 50px; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); gap: 24px; height: 520px; margin-top: 14px; }
+  .gb { background: #eef3f9; border-left: 6px solid #14365d; padding: 20px 28px; display: flex; flex-direction: column; justify-content: center; }
+  .gb b { display: block; font-size: 28px; color: #14365d; line-height: 1.25; margin-bottom: 12px; }
+  .gb span { font-size: 23px; line-height: 1.38; }
 ---
 
-# How we test news against Polymarket moves
+# Limitations
 
-<div class="cols">
-<div class="tb">
-<table><tr><th>Score</th><th>What it measures</th></tr>
-<tr><td>ξ</td><td>The contract's price move divided by the move the stock's volatility predicts for its price and time left</td></tr>
-<tr><td>Money</td><td>Dollars earned per dollar bet</td></tr>
-<tr><td>Log-odds</td><td>The change in the log-odds of the contract's price</td></tr></table>
+<div class="grid">
+<div class="gb"><b>Polymarket yields small returns.</b><span>All 61 companies together traded about $0.05M a day. The market suits retail traders more than large firms.</span></div>
+<div class="gb"><b>The test window was short.</b><span>The test covered 61 days. Only a Sharpe ratio above 0.37 a day was detectable.</span></div>
+<div class="gb"><b>Contract prices were noisy.</b><span>Prices sat about 5¢ away from their true level. Many out-of-order strikes came from trades made at different times.</span></div>
+<div class="gb"><b>Few strike ladders existed.</b><span>Only 14 of the 61 companies had contracts at several strikes. Close-above contracts almost disappeared after Aug 27, 2026.</span></div>
 </div>
 
-<div class="side">
-<ul>
-<li>Each day from Aug 28 to Oct 29, 2026 we bet on every company with news that day.</li>
-<li>A bet bought the company's Polymarket contracts on the side its news pointed to. Good news bought contracts that pay if the company does well.</li>
-<li>Weights turned each company's news into a bet size. We learned the weights on earlier days as the news patterns that best predicted price moves. We sold each bet 24 hours after midnight.</li>
-<li>Raw news is the company's articles that day. Predictable news is the part of those articles that company traits predict. The news shock is the articles net of company traits.</li>
-<li>We judged the bets in ξ. It lets a 5¢ contract and a 90¢ contract count equally.</li>
-</ul>
-</div>
-</div>
-
-<div class="trk">Part II: Prediction &rsaquo; <b>How we test news against Polymarket moves</b></div>
+<div class="trk">Results &rsaquo; <b>Limitations</b></div>

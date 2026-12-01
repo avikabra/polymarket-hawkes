@@ -1,0 +1,35 @@
+\begin{table}[t]
+\centering
+\caption{Moments of $\xi$ on training days. Under Proposition~\ref{prop:xi} the mean is near 0, the variance near 1, the skewness and excess kurtosis near 0, and the share beyond $1.96$ near $0.05$.}
+\label{tab:xicheck_moments}
+\begin{tabular}{lrrrrrr}
+\hline
+Contracts & $n$ & Mean & Variance & Skew & Excess kurtosis & Share $|\xi|>1.96$ \\ \hline
+All & 13,690 & -0.00 & 1.02 & -0.14 & 6.96 & 0.047 \\
+close & 5,298 & -0.03 & 1.21 & -0.18 & 9.74 & 0.060 \\
+up & 4,324 & 0.28 & 0.85 & -0.40 & 5.66 & 0.043 \\
+down & 4,068 & -0.26 & 0.78 & 0.24 & 2.31 & 0.036 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Variance of $\xi$ by YES price at the start of the window and by trading days left, with 95\% intervals from resampling days. Level invariance predicts 1 in every row.}
+\label{tab:xicheck_buckets}
+\begin{tabular}{lrrr}
+\hline
+Bucket & $n$ & Variance & 95\% interval \\ \hline
+$p_0$ [0.0, 0.05) & 5,333 & 0.89 & [0.80, 0.98] \\
+$p_0$ [0.05, 0.2) & 2,894 & 0.84 & [0.76, 0.94] \\
+$p_0$ [0.2, 0.5) & 2,261 & 1.02 & [0.92, 1.15] \\
+$p_0$ [0.5, 0.8) & 1,261 & 1.39 & [1.06, 1.93] \\
+$p_0$ [0.8, 0.95) & 680 & 1.27 & [0.98, 1.61] \\
+$p_0$ [0.95, 1.0) & 1,261 & 0.86 & [0.67, 1.11] \\
+\hline
+days left [0.0, 5.0) & 4,462 & 1.02 & [0.92, 1.15] \\
+days left [5.0, 21.0) & 9,039 & 0.94 & [0.87, 1.03] \\
+days left [21.0, 63.0) & 189 & 4.43 & [1.26, 8.78] \\
+\hline
+\end{tabular}
+\end{table}
