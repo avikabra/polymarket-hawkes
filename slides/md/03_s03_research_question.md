@@ -45,5 +45,5 @@ style: |
 <div class="card"><div class="h">Predict</div><div class="d" style="white-space:nowrap">On test days not used in fitting,<br>we measure the Sharpe ratio<br>of a strategy weighted by the<br>news shock and compare it<br>with raw news and predictable<br>news.</div></div>
 </div>
 
-<div class="fu"><b>Follow-ups.</b> Does Polymarket absorb news more slowly than the stock? In which markets (thin or busy), and by whom (small or large trades)?</div>
+<div class="fu"><b>Follow up:</b> Does Polymarket absorb news more slowly than the stock? In which markets (thin or busy), and by whom (small or large trades)?</div>
 </div>

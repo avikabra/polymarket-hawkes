@@ -33,10 +33,13 @@ style: |
   .box .t { font-size: 19px; font-weight: 700; color: #14365d; margin-bottom: 3px; }
   .box.out .t { color: #fff; }
   .box .d { font-size: 15.5px; line-height: 1.27; }
+  .box .d.sm { font-size: 14px; line-height: 1.25; }
   .l2 .flow { padding: 4px 12px; }
+  .l2 .box { padding-top: 4px; padding-bottom: 5px; }
+  .l2 .box .t { margin-bottom: 1px; }
   .a { width: 24px; text-align: center; font-size: 26px; color: #14365d; flex: none; }
   .s1 { flex: 1 1 0; min-width: 0; }
-  .grid2 { flex: 1; display: grid; grid-template-columns: 200px 22px 250px 22px 1fr 30px 135px 22px 145px; grid-template-rows: repeat(3, 1fr); row-gap: 5px; align-items: center; height: 100%; }
+  .grid2 { flex: 1; display: grid; grid-template-columns: 200px 20px 200px 20px 1fr 26px 165px 20px 190px; grid-template-rows: repeat(3, 1fr); row-gap: 3px; align-items: center; height: 100%; }
   .grid2 .a { align-self: center; }
   .br { grid-row: 1 / 4; grid-column: 6; position: relative; align-self: stretch; }
   .br .ln { position: absolute; left: 0; right: 12px; top: 33.3%; bottom: 16.7%; border: 2px solid #14365d; border-left: none; }
@@ -78,12 +81,12 @@ style: |
 <div class="a" style="grid-row:2;grid-column:4">→</div>
 <div class="box in" style="grid-row:3;grid-column:1"><div class="t">Polymarket trades</div><div class="d">832,257 trades, $51.3M, in 22,563 contracts.</div></div>
 <div class="a" style="grid-row:3;grid-column:2">→</div>
-<div class="box" style="grid-row:3;grid-column:3"><div class="t">Reaction</div><div class="d">24-hour change in log-odds per contract, averaged by dollars traded.</div></div>
+<div class="box" style="grid-row:3;grid-column:3"><div class="t">Contract prices</div><div class="d sm">The last trade price of each contract, in dollars of chance (0¢ to 100¢).</div></div>
 <div class="a" style="grid-row:3;grid-column:4">→</div>
-<div class="box" style="grid-row:3;grid-column:5"><div class="t">Adjusted reaction</div><div class="d">Scaled for every contract, with stock prices used to split out the stock's part.</div></div>
+<div class="box" style="grid-row:3;grid-column:5"><div class="t" style="font-size:17px;margin-bottom:1px">Move in stock units</div><div class="d sm">Each price becomes the stock's distance from the strike.</div></div>
 <div class="br"><div class="ln"></div></div>
-<div class="box span" style="grid-column:7"><div class="t">Fit</div><div class="d" style="white-space:nowrap">Weights that<br>maximize the<br>Sharpe ratio, fit<br>on Oct 26,<br>2025 to Aug<br>27, 2026.</div></div>
+<div class="box span" style="grid-column:7"><div class="t">Ladder model</div><div class="d sm">Polymarket's prices are pulled toward the price the stock implies. Each trade closes part of the gap. We also check if news pushes prices. A filter removes price noise.<br>News weights fit on Oct 26, 2025 to Aug 27, 2026.</div></div>
 <div class="a span" style="grid-column:8">→</div>
-<div class="box out span" style="grid-column:9"><div class="t">Sharpe ratio</div><div class="d">Average daily profit divided by its standard deviation, on test days Aug 28 to Oct 29, 2026.</div></div>
+<div class="span" style="grid-column:9;display:flex;flex-direction:column;gap:5px"><div class="box out"><div class="d sm">Does news predict the moves?</div></div><div class="box out"><div class="d sm">How fast do prices follow the stock?</div></div><div class="box out"><div class="d sm">Do the price errors make money after costs?</div></div><div style="font-size:14px;line-height:1.25">Test days Aug 28 to Oct 29, 2026.</div></div>
 </div></div></div>
 </div>

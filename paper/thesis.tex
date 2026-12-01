@@ -1,0 +1,736 @@
+\documentclass[11pt]{article}
+\usepackage[margin=0.85in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{placeins}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=black]{hyperref}
+
+\linespread{0.95}
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{0pt}
+\setlength{\abovedisplayskip}{2pt}
+\setlength{\belowdisplayskip}{2pt}
+\setlength{\abovedisplayshortskip}{1pt}
+\setlength{\belowdisplayshortskip}{1pt}
+\renewcommand{\arraystretch}{1.15}
+\setcounter{secnumdepth}{3}
+\newtheorem{proposition}{Proposition}[section]
+\newtheorem{corollary}{Corollary}[section]
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{assumption}{Assumption}[section]
+\newtheorem{remark}{Remark}[section]
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\Pb}{\mathbb P}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries News Shocks in Prediction Markets\par}
+\vspace{0.6cm}
+{\large Avi Kabra\par}
+\vspace{0.15cm}
+Applied Mathematics, Yale College\par
+\vspace{0.4cm}
+Advisor: Prof.\ Bryan Kelly\par
+AMTH 491 Senior Project\par
+December 2026\par
+\end{center}
+\vspace{0.4cm}
+
+\begin{abstract}
+\noindent Does a company's daily news predict how its Polymarket contracts move over the next 24 hours? We pulled 3,446,368 GDELT (a news database) articles that name one of 61 public companies, matched each to the companies it is about, and built a daily news shock. The news shock is the residual of a regression of each company's average article embedding (a list of numbers that a language model assigns to an article) on 28 columns: 8 stock characteristics, 3 Polymarket characteristics, 16 industry indicators, and a constant. Raw news is that standardized average embedding before the regression. Predictable news is the part that the characteristics explain. The Sharpe ratio divides a bet's average return by the standard deviation of its returns. The money Sharpe ratio uses the profit per \$1 bet (the price change divided by the price paid). On 61 test days, bets weighted by the news shock earned a money Sharpe ratio of $-0.14$ per day (95\% interval $-0.42$ to $0.11$). Bets on raw news earned $0.09$ ($-0.17$ to $0.33$). Bets on predictable news earned $0.08$ ($-0.19$ to $0.30$). A ladder is the set of contracts on one company and one date at different strike prices (the price level each contract names). The ladder model gives each ladder one implied stock price: the stock price that best fits the contract prices on it. Adding the news shock to the ladder model gave a news effect $\beta$ (the share of the news-predicted move that reaches the implied stock price) of $0.36$ (interval $-1.03$ to $1.74$; a likelihood-ratio test of zero news effect (does the news term improve the fit beyond chance) gave $p=0.61$). With each trade, the implied stock price closes a fixed share of its gap to the stock's price for the contract date (the stock's median log price on that date). Within a day, close-above contracts (they pay if the stock closes above a price) closed 95.46\% of the gap. Touch contracts (they pay if the stock touches a price) closed 79.05\%. We tested three trades. Trade 1, buying touch contracts that lag the stock, earned a Sharpe ratio of $0.25$ per day before trading costs (interval $-0.12$ to $0.62$) and $0.03$ after them ($-0.34$ to $0.39$). Trade 2, selling contracts priced above the ladder model's price and buying those priced below it, earned $-0.10$ per day after costs (interval $-0.50$ to $0.30$). Trade 3, buying the lower strike and selling the higher strike of a pair priced out of order (higher strike priced above lower), won in all 114 cases and earned \$226.90 net of trading costs over the training days from Nov 2, 2025 to Aug 27, 2026. Over the test window, all 61 companies together traded \$48,768 a day on average. A firm that wants \$1M a year from a 1\% daily return on the dollars it trades needs 8.14 times that.
+\end{abstract}
+
+\setcounter{tocdepth}{3}
+
+\section{Motivation}\label{sec:motivation}
+Do prediction markets absorb news as slowly as stock markets? Stock prices respond to news \cite{tetlock2007,mackinlay1997}. Didisheim et al.\ \cite{kelly} show that the response is slow enough to forecast returns. They use article embeddings to measure how completely stock prices respond to news. An embedding turns each article into a vector of numbers. They embed articles with E5-Mistral-7B (4,096 numbers per article) and find that firm characteristics (size, momentum, industry, and the other characteristics of Section~\ref{sec:chars}) explain 10\% of the variation in the embeddings. The remaining 90\% is a residual that they call the news shock. Stocks price the news shock with a delay. The shock predicts returns up to 18 months ahead. The yearly Sharpe ratio is the daily one times $\sqrt{252}$. Over 1996--2022 a bet on the shock earned a yearly Sharpe ratio of 3.1. The raw-news benchmark earned 1.1 in its plain form and 1.7 once demeaned (each day's average subtracted). The best standard anomaly factor (a published return predictor) earned 1.4.
+
+Polymarket offers a second market in which to ask the same question. It lists binary contracts on public companies. Because each contract pays \$1 if its event occurs and \$0 otherwise, its price is the market-implied probability of the event \cite{wolfers2004,manski2006}. Prices of unlikely events exceed their true probabilities \cite{snowberg2010}. A close-above contract pays if a stock closes above a price on a date; a touch contract pays if the stock touches a price before a date. Our sample has 22,563 contracts of seven types (16,155 of them close-above or touch) in 2,536 events on 61 companies. Traders exchanged \$51.3M in them between Sep 26, 2025 and Oct 29, 2026. The question is whether the news shock moves these prices.
+
+If a prediction market absorbs news more slowly than the stock market, the news shock should forecast the price moves of these contracts. A bet on that forecast should then earn a positive Sharpe ratio. If contract prices already reflect the news, the Sharpe ratio should equal zero. We follow the method of Didisheim et al.\ \cite{kelly}. We fit weights on the news shock with a regression that maximizes the Sharpe ratio, re-estimate the fit as time passes, and score it on days that come after every day the fit used. The one change is that the move of a Polymarket contract replaces the stock return. Every news shock comes from a regression that excludes the day it scores.
+
+The news shock had an effect indistinguishable from zero (money Sharpe ratio $-0.14$ per day; every 95\% interval includes zero). Contracts followed the stock with a lag. The trades on that lag earned $0.03$ and $-0.10$ per day after costs (Sections~\ref{sec:trade1} to~\ref{sec:trade3}). All 61 companies together traded \$48,768 a day (Section~\ref{sec:limits}).
+
+Three problems separate this setting from the stock setting. Each calls for a new method: a matching step, a standardized reaction, and a state-space model. First, an article that contains a company's name may concern something else. Matching therefore needs an accurate list of which articles concern which company. We build a matching step. Second, a one-cent move is a 50\% return on a 2-cent contract and a 2\% return on a 50-cent contract; the reaction measure must therefore mean the same for every contract. We derive a standardized reaction $\xi$ from the Black-Scholes model (a model in which the stock price follows a random walk with constant volatility). Third, a result of zero needs an explanation: the stock's own moves or quote noise may move contract prices while the news shock has a true effect of zero. Quote noise is random error in the quoted price. We build a state-space model of the strike ladder (a model with a hidden state that noisy prices measure).
+
+Polymarket data start on Sep 26, 2025. The sample spans 13 months. The stock study spans 27 years. Each day from Oct 26, 2025 on is a training day or a test day. The test covers 61 days for the money score and 34 days for the standardized score $\xi$. The score $\xi$ needs a contract whose 24-hour window has trading time ($\Delta t>0$, Section~\ref{sec:xi}). A contract enters after \$1,000 has traded in it. The short test widens every interval that follows.
+
+\section{Research question}\label{sec:question}
+The motivation reduces to one testable question. Does a company's daily news shock predict the average move of its Polymarket contracts over the next 24 hours? Two objects define the question: the news shock and the reaction. We index companies by $k$, days by $d$, and contracts by $c$ throughout.
+
+For company $k$ on day $d$, the \emph{news shock} is the standardized average embedding of its articles that day, minus the embedding that its characteristics predict. An embedding is a list of 2,560 numbers that a language model assigns to an article. Averaging them gives one list per company and day. The subtraction removes the part that characteristics such as size, momentum, and industry explain. What remains is the residual of the regression of the embedding on the characteristics.
+
+For company $k$ on day $d$, the \emph{reaction} is the move of its Polymarket contract prices over the next 24 hours. We average the move across the company's contracts. We measure the move in two units. The money return is the profit per \$1 bet (the price change divided by the price paid). The standardized reaction $\xi$ divides a contract's move by the move that the stock's volatility implies for its price and time left (Section~\ref{sec:xi}).
+
+The test fits weights on the days before each test day (an expanding window that starts on Oct 26, 2025) and then measures, on the test days, the Sharpe ratio of bets weighted by the news shock. A bet on company $k$ on day $d$ has size $\sum_j b_j u_{k,d,j}$ with fitted weights $b_j$ (Section~\ref{sec:bet}). The bet gains when the company's reaction has the same sign. Raw news is the standardized average embedding before any subtraction. Predictable news is the part that the characteristics explain. Raw news equals predictable news plus the news shock. The same test runs on all three versions. A higher Sharpe ratio for the news shock than for raw news and for predictable news would show that the news shock carries the predictive content.
+
+Two conventions fix the timing. GDELT dates articles to the day. Day $d$ means a calendar day. The reaction window opens at the midnight that ends day $d$ and closes 24 hours later. We write $m_d$ for that midnight.
+
+\section{Why the question splits in two}\label{sec:split}
+The question splits into a matching problem and a prediction problem. The two problems can fail independently. Part I asks which articles are about which company. A mention can be incidental. For each article we therefore ask a language model to pick, among the companies the article names, the ones that are main subjects. We judge Part I by the share of its matches that are right and the share of true matches that it finds. Part II asks whether the news shock predicts the reaction. It builds the news shock and the reaction for each company and day, fits weights on training days, and scores the bets on test days by the Sharpe ratio and its 95\% interval. A Sharpe ratio near zero could come from poor matching or from a market that already priced the news. Part I carries its own accuracy check. A reader can therefore judge the two explanations separately. Sections~\ref{sec:price} and~\ref{sec:ladder} test the market explanation and show which trades the price gaps allow (Sections~\ref{sec:trade1} to~\ref{sec:trade3}).
+
+\section{Pipeline}\label{sec:pipeline}
+Figure~\ref{fig:pipeline} shows the two parts as two lanes of one pipeline. Lane I (matching) starts from 61 companies with 4,428 names and from GDELT articles dated Sep 26, 2025 to Oct 29, 2026. Name filtering, removal of repeated URLs, and page downloads leave 3,446,368 articles with text (Section~\ref{sec:gdelt}). A language model, Qwen3.5-4B, then reads each article and writes which of the companies it names are main subjects. The output is a set of matched article-company pairs that passes to Part II.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.88\linewidth]{figures/pipeline.pdf}
+\caption{The pipeline has two lanes. The matched pairs from Part I feed the news shock in Part II. Part I turns 61 companies and GDELT articles into matched article-company pairs. Part II builds a daily news shock from those pairs and a reaction from 832,257 Polymarket trades. It then fits weights on training days and reports a Sharpe ratio on the test days from Aug 28 to Oct 29, 2026.}
+\label{fig:pipeline}
+\end{figure}
+
+Lane II (prediction) turns each matched article into 2,560 numbers, averages them for each company and day, and subtracts what the company's 28 columns predict; the remainder is the news shock. The characteristics come from Yahoo Finance stock data and from the Polymarket trades. Cheap and expensive contracts count equally because we convert each price move into the stock move that would cause it. The ladder model (Section~\ref{sec:ladder}) describes how Polymarket's prices follow the stock: with each trade it closes part of the gap to the price that the stock implies, adds a term for the day's news, and filters out price noise.
+
+We fit the news weights on training days from Oct 26, 2025 to Aug 27, 2026. The ladder model's training days run from Nov 2, 2025 to Aug 27, 2026. Its fit of the dynamics (Table~\ref{tab:ladder}) uses all days from Nov 2, 2025 to Oct 28, 2026. The first news shock needs a month of earlier articles. The test days run from Aug 28 to Oct 29, 2026.
+
+
+\section{Method Part I: matching}\label{sec:matching}
+Because the prediction in Part II can start only after every article has a company, Part I comes first. It has three steps: the companies and their names, the GDELT articles that name them, and the language model's choice of main subjects.
+
+\subsection{Companies and names}\label{sec:companies}
+A company enters the sample when it meets three criteria. First, the company must trade publicly because every later measure needs a stock price. Second, it has a ticker of three or more letters. Polymarket tags each contract with a ticker that links the contract to its company. Tickers of one or two letters (V, C, and MS, for example) double as ordinary words and would attach unrelated contracts to the company. Third, it has at least one resolved Polymarket contract and so a price history. Sixty-one companies pass. Appendix~A lists them.
+
+An article can name a company through its subsidiaries, brands, products, and shows. An article names a company when one of its names appears in the text. We attach a list of names to every company. Wikidata supplies the starting list \cite{wikidata}. For Apple, the list includes iPhone, AirPods, Apple TV, and CarPlay. For Disney, it includes ESPN, Hulu, Pixar, and Marvel Studios. The lists total 4,428 names. The name list misses one case: MicroStrategy. The company renamed itself Strategy. That word is too common to search for alone. The 3,446,368-article set covers MicroStrategy only through articles that use another of its names.
+
+We placed each company in one of the 17 Global Industry Classification Standard (GICS) industry groups that our 61 companies fall into (GICS has 25 industry groups). We assigned them by hand from public company listings. These groups enter the characteristics in Section~\ref{sec:chars}.
+
+\subsection{GDELT articles}\label{sec:gdelt}
+GDELT is a free database of news articles \cite{gdelt}. It crawls web news and extracts the organizations and names mentioned in each article. We build the article set in four steps. Each step removes rows from the list of articles before the next step starts.
+
+First, we pull the URLs. We read GDELT's daily files for each day on which one of our companies has an open contract. We keep the web-news records. Second, we filter on GDELT's name tags: a URL stays when one of our company names appears in its record as a whole word with exact capitalization. The exact-capitalization rule keeps ``Apple'' the company apart from ``apple'' the fruit in the tags. Third, we download the text. GDELT records the URL and the tags of each article. We download the full page of every kept URL from its publisher. Fourth, we filter again on the text itself. We search the page title and body for the names of the companies that GDELT flagged for that URL. Because GDELT's tags come from its own extraction, this step confirms each name in the text we hold.
+
+From Sep 26, 2025 to Oct 29, 2026 the pull gave 5,004,614 rows (one per URL and company). Dropping repeated URLs left 4,296,455 distinct URLs. Downloading the pages and filtering on the text left 3,446,368 articles with text. GDELT dates each article to a calendar day. We use that date. Section~\ref{sec:limits} explains how this timing lets prices absorb the news before the reaction window opens.
+
+\subsection{Picking main subjects}
+Matching errors enter the news shock directly. A false match adds an unrelated article to a company's average embedding. A missed match removes a relevant article. The regression of Part II then treats the resulting change in the average as part of the shock.
+The candidates for each article are the companies whose names GDELT found in it. The language model decides which of them the article is about. Qwen3.5-4B \cite{qwen35} reads the article and its candidate companies and picks the ones that are main subjects. We run the model on a single GPU in batch mode (all articles in one scripted run) at temperature 0 (the model always picks its most likely next word) and turn off its step-by-step thinking mode. The same article then receives the same answer on every run. A fixed answer format gives each candidate exactly one verdict. A short program reads each reply into the list of picked companies. Every company picked becomes a match. Articles with the same headline on the same day count as one story for that company. A story that a wire service syndicates to many outlets adds one to the article count $n_{k,d}$ (Section~\ref{sec:shock}).
+
+To check the matches, we labeled 500 articles ourselves before seeing the model's answers. We then scored precision and recall. Precision is the share of the model's matches that are right. Recall is the share of true matches that the model finds. We labeled first so that our labels reflect the articles alone. Both precision and recall reached at least 98\% on the 500 hand-labeled articles.
+
+\section{Method Part II: prediction}\label{sec:partII}
+Part II builds the news shock and the reaction that it must predict. Section~\ref{sec:data} describes the contracts and trades, Sections~\ref{sec:chars} to~\ref{sec:shock} build the news shock, Sections~\ref{sec:price} and~\ref{sec:xi} turn contract prices into stock moves, and Section~\ref{sec:ladder} models how Polymarket follows the stock and ends with the news score.
+
+\subsection{Polymarket contracts and trades}\label{sec:data}
+The YES price $p$ of a contract (the side that pays \$1 if the event occurs) lies between 0 and 1 and equals the market's probability that the event occurs. The Polymarket characteristics of Section~\ref{sec:pmchars} use this price in log-odds (the log of the ratio of the chance that the event occurs to the chance that the other outcome occurs):
+\begin{equation}
+\ell=\ln\frac{p}{1-p}.
+\end{equation}
+Because raw prices of exactly 0 or 1 would give infinite log-odds, we clip prices to the interval from 0.001 to 0.999 before the conversion.
+
+From the Polymarket Data-API \cite{pm} we pull the 22,563 contracts tagged with one of our 61 tickers, and every trade in them. The pull returned 832,257 trades worth \$51.3M between Sep 26, 2025 and Oct 29, 2026. Each trade has a timestamp, a price, a dollar size, and a side. The 22,563 contracts sit in 2,536 events. An event is one company and one contract date. A ladder is the set of contracts on one company and one date at different strikes. Table~\ref{tab:types} lists the contracts by type. Close-above contracts (they pay if the stock closes above a strike) and touch contracts (they pay if the stock touches a strike) carry a strike that links the contract price to the stock's distance from that strike. These two types enter the standardized reaction of Section~\ref{sec:xi}. The other types pay on a one-day stock move (up or down), a company performance figure (key performance indicator, KPI), an earnings result, or a company valuation. The money return of Section~\ref{sec:bet} covers touch, close-above, up-or-down, KPI, earnings, and valuation contracts. A closing bucket pays when the stock lands inside a range. A rising YES price on a bucket can mean good or bad news for the stock. We therefore exclude buckets from every reaction measure and from the Polymarket characteristics of Section~\ref{sec:pmchars}.
+
+\begin{table}[tbp]
+\centering
+\caption{Touch and close-above contracts make up 72\% of the 22,563 contracts. Each row gives a contract type and the event it pays on.}
+\label{tab:types}
+\small
+\begin{tabular}{lrl}
+\toprule
+Type & Contracts & Pays if \\
+\midrule
+Touch & 8,755 & the stock touches a price \\
+Close-above & 7,400 & the stock closes above a price \\
+Closing bucket & 5,094 & the stock closes in a range \\
+Up or down & 608 & the stock closes above its prior close \\
+KPI & 436 & a company figure lands above a level \\
+Earnings & 249 & the company beats the estimate \\
+Valuation & 21 & the company's value passes a level \\
+\midrule
+Total & 22,563 & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Stock characteristics}\label{sec:chars}
+Because the news shock is the part of the daily average embedding that remains after the characteristics' prediction, we first define the characteristics. Let $k$ index companies and $d$ days. The characteristics matrix $S$ has one row per company and day and 28 columns.
+
+Stock data come from Yahoo Finance \cite{yahoo}: prices, volume, SPY (the S\&P 500 fund) returns, the 3-month Treasury bill rate, and financial statements. Market capitalization comes from companiesmarketcap.com \cite{cmc}. A financial statement counts as known 4 months after its period ends. This delay limits the characteristics to information the market already had. Here $r_d$ and $r_t$ are a stock's return with dividends over a day and a month, $r_{m}$ is the SPY return, and $r_f$ is the 3-month Treasury bill rate over the same period. $V_d$ is the dollar volume: the closing price times the shares traded. $BE$ is book equity, $ME$ is market capitalization, and $A$ is total assets. Table~\ref{tab:chars} defines the 8 stock characteristics.
+
+\begin{table}[tbp]
+\centering
+\caption{Eight stock characteristics enter $S$. Each uses prices, volume, or statements known on day $d$.}
+\label{tab:chars}
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{7.3cm}>{\raggedright\arraybackslash}p{4.9cm}}
+\toprule
+Characteristic & Formula & Window \\
+\midrule
+Beta & $\displaystyle\frac{\mathrm{Cov}\big(r_t-r_{f,t},\,r_{m,t}-r_{f,t}\big)}{\mathrm{Var}\big(r_{m,t}-r_{f,t}\big)}$ & 60 months \\
+Size & $ME$ & as of day $d$ \\
+Book-to-market & $BE/ME$ & as of day $d$ \\
+Profitability & $(\mathrm{EBITDA}-\text{interest})/BE$ & as of day $d$ \\
+Investment & $A_t/A_{t-12\text{ months}}-1$ & 12 months \\
+Momentum & $(1+r_{t-12})\times\cdots\times(1+r_{t-2})-1$ & months $t-12$ to $t-2$ \\
+Volatility & $\mathrm{sd}\big(r_d-r_{f,d}\big)$ & 1 month of days \\
+Illiquidity & $\mathrm{mean}\big(|r_d|/V_d\big)\times10^{6}$ & 6 months of days \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Beta is the slope of the stock's excess return on the market's excess return over 60 months. Size is market capitalization. Book-to-market divides book equity by market capitalization. Profitability divides earnings before interest, taxes, depreciation, and amortization (EBITDA) minus interest by book equity. Investment is the growth of total assets over the past 12 months. Momentum compounds the monthly returns from month $t-12$ to month $t-2$ and skips the latest month. Volatility is the standard deviation of daily excess returns over the last month. Illiquidity is the 6-month mean of $10^6\,|r_d|/V_d$. The ratio $|r_d|/V_d$ is the absolute return per dollar traded. Multiplying by $10^6$ expresses illiquidity as the absolute return per \$1 million traded. A stock with a high absolute return per dollar traded scores high.
+
+The 16 industry indicators come from the 17 industry groups of Section~\ref{sec:companies}. Each indicator equals 1 when the company belongs to its group and 0 otherwise. The constant stands in for the 17th group. The regression of a given day drops any industry whose companies had zero matched articles in the month before that day.
+
+We rank the characteristics because company sizes differ by orders of magnitude and illiquidity has a heavy right tail. Each day we rank the companies on each column. A rank $\rho$ out of $n$ companies becomes
+\begin{equation}
+x = 2\,\frac{\rho-1}{n-1} - 1.
+\end{equation}
+The value $x$ runs from $-1$ for the lowest rank to $+1$ for the highest. After this step the order of companies is the information that remains. Every entry lies between $-1$ and $+1$. Companies with equal values share the average rank. A missing value becomes 0. That is the midpoint of the range from $-1$ to $+1$.
+
+Following Didisheim et al.\ \cite{kelly}, we call the residual of Section~\ref{sec:shock} the news shock.
+
+\subsection{Polymarket characteristics}\label{sec:pmchars}
+Because contract prices may already reflect part of the information in the day's articles, we build characteristics from them. Each Polymarket characteristic mirrors a stock characteristic and uses the contract price change where the stock version uses the stock return. Let $c$ index contracts and $t$ months. The first step turns trades into one number per company and day. A contract's log-odds change on day $d$ is
+\begin{equation}
+\Delta\ell_{c,d}=\ell^{\mathrm{last}}_{c,d}-\ell^{\mathrm{prev}}_{c,d}.
+\end{equation}
+Here $\ell^{\mathrm{last}}_{c,d}$ is the log-odds of the last trade of the day and $\ell^{\mathrm{prev}}_{c,d}$ the log-odds of the previous day's last trade. The sign flips when YES pays if the stock falls. A positive change then always means good news for the stock. Closing buckets drop out because a bucket's YES price can rise on good or on bad news for the stock. With $w_{c,d}$ the dollars traded in contract $c$ on day $d$, the company change and dollar volume are
+\begin{equation}
+\Delta^{PM}_{k,d}=\frac{\sum_{c\in k} w_{c,d}\,\Delta\ell_{c,d}}{\sum_{c\in k} w_{c,d}},
+\qquad
+V^{PM}_{k,d}=\sum_{c\in k} w_{c,d}.
+\end{equation}
+The first quantity averages the company's contract changes with weights equal to dollars traded. Busier contracts count more. It is the Polymarket analogue of a stock return. The second quantity adds the dollars traded and is the analogue of dollar volume.
+
+Three Polymarket characteristics follow. Each mirrors a stock characteristic. Momentum sums $\Delta^{PM}_{k,d}$ over the days from month $t-12$ to month $t-2$ and skips the latest month. Because log-odds changes add, we sum where the stock version multiplies $(1+r)$. Volatility is the standard deviation of $\Delta^{PM}_{k,d}$ over the last month. Illiquidity is the mean over the last 6 months of $10^6\,|\Delta^{PM}_{k,d}|/V^{PM}_{k,d}$. Its unit is Polymarket price move per \$1 million traded. Momentum needs a year of history. Polymarket data start on Sep 26, 2025. The momentum column stays empty for the first 12 months of data and drops out of each daily regression until 12 months of data exist. The regression then uses 27 of the 28 columns.
+
+A contract that trades zero dollars on a day has weight $w_{c,d}=0$. A company whose contracts all sit idle on a day has an undefined Polymarket change that day. Its missing ranks become 0 in the regression.
+
+\subsection{Extracting the news shock}\label{sec:shock}
+The test needs the residual of the news after the characteristics' prediction. This subsection builds it. Let $a$ index articles and $j$ one of the 2,560 numbers of an article embedding from Qwen3-Embedding-4B \cite{qwen3emb}. Didisheim et al.\ \cite{kelly} use E5-Mistral-7B (4,096 numbers) in this step. We write $e_{a,j}$ for the $j$th number of article $a$ and $n_{k,d}$ for the count of matched articles of company $k$ on day $d$. The construction has four steps.
+
+First, we average the day's articles. Each article becomes 2,560 numbers. The average over the company's matched articles that day is
+\begin{equation}
+\bar E_{k,d,j}=\frac{1}{n_{k,d}}\sum_{a\in(k,d)}e_{a,j}.
+\end{equation}
+Second, we standardize each number to mean 0 and standard deviation 1:
+\begin{equation}
+E_{k,d,j}=\frac{\bar E_{k,d,j}-\mu_j}{\sigma_j}.
+\end{equation}
+Here $\mu_j$ and $\sigma_j$ are the mean and standard deviation of number $j$ over earlier days. Standardizing gives every number the same scale in the regression.
+
+Third, we fit the slopes. Each day $d$ we regress the stacked embeddings $E$ on the stacked characteristics $S$. The rows are the companies with news in the month before day $d$. Pooling all companies gives every company one slope matrix:
+\begin{equation}
+\hat\beta_d=(S^\top S)^{-1}S^\top E.
+\end{equation}
+Here $E$ stacks the rows $E_{k,d}$ and $S$ stacks the rows $S_{k,d}$. Since $S$ has 28 columns and $E$ has 2,560, the matrix $\hat\beta_d$ has one row of 2,560 slopes per column of $S$ (28 rows when all columns are present). Each row is a rank slope: the change in the average article per one-unit change in a ranked characteristic. Ranked characteristics run from $-1$ to $+1$. The regression uses the article embeddings and characteristics of the month before day $d$ and leaves out day $d$ itself. Every news shock is out of sample.
+
+Fourth, we take the residual:
+\begin{equation}
+u_{k,d}=E_{k,d}-S_{k,d}\hat\beta_d.
+\end{equation}
+The residual $u_{k,d}$ is the news shock: the part of company $k$'s news left after the characteristics' prediction. Then we move to day $d+1$ and fit again. Each shock is a vector of 2,560 numbers. A company with a large entry has articles that differ from the characteristics' prediction along that dimension of the embedding. Because $E=S\hat\beta+u$, three versions of the news are the predictors: the shock $u$, raw news $E$ (the standardized average embedding), and predictable news $S\hat\beta$. Section~\ref{sec:fit} repeats the fit on each version.
+
+
+\subsection{Pricing a contract from the stock}\label{sec:price}
+Because the news shock must forecast a contract's price move, we first need to know what a contract price measures. A Polymarket contract on a stock pays \$1 if the stock closes above a strike on a date, or if it touches a strike before a date. Its price is a probability. The stock's own price process fixes that probability. This subsection derives the answer step by step. The stock model, Itô's lemma (the rule for how a function of a random price changes over a short time; for the log price it adds a correction of $-\tfrac12\sigma^2$ to the drift), the digital-option price (the price of a contract that pays \$1 on one outcome and \$0 on the other), and the reflection principle (a random walk that has hit a level is equally likely to end above or below it) are standard \cite{blackscholes1973,shreve2004}. We derive the standardized reaction $\xi$, the ladder model, and the identification results. The data identify a parameter when one value of it alone produces the observed price pattern. Partial adjustment per trade (a price closes a fixed share of its gap to a target with each trade) \cite{amihud1987}, the trade clock (time counted in trades) \cite{clark1973,ane2000}, and the extended Kalman filter (a method that estimates a hidden state from noisy measurements) \cite{durbinkoopman2012} enter in their textbook versions.
+
+\subsubsection{Model the stock's path}\label{sec:gbm}
+Because a contract pays on the stock's price on one date, we start from a model of how that price moves. We take the stock model of Black and Scholes \cite{blackscholes1973}. The price $S_t$ follows a geometric Brownian motion (a price whose percentage change per instant has constant mean and constant volatility),
+\begin{equation}\label{eq:gbm0}
+dS_t=m S_t\,dt+\sigma S_t\,dW_t.
+\end{equation}
+Here $m$ is the expected return, $\sigma$ the constant volatility, and $W$ a standard Brownian motion (a continuous random walk whose variance equals the time elapsed) under the real-world measure $\Pb$ (the actual probabilities). We set the interest rate and the dividends to zero over the horizons of the contracts (Polymarket contracts earn zero interest). Under the pricing measure $\Q$ (the probabilities implied by the prices traders pay), the stock is a martingale (a price whose expected future value equals today's value) and $m=0$ \cite{shreve2004}. Time runs in trading years of 252 sessions. We write $\tau_t=T-t$ for the time left to a contract's date $T$.
+
+\subsubsection{Find the stock price on the contract date}\label{sec:ito}
+Because a contract pays on $S_T$, we need the distribution of $\ln S_T$. Let $X_t=\ln S_t$. Itô's lemma for $f(S)=\ln S$ reads $df=f'(S)\,dS+\tfrac12 f''(S)\,d\langle S\rangle$. Here $f'=1/S$, $f''=-1/S^2$, and $d\langle S\rangle=\sigma^2S^2\,dt$. Substituting gives
+\begin{equation}\label{eq:gbm}
+dX_t=\frac{dS_t}{S_t}-\frac12\sigma^2\,dt=\big(m-\tfrac12\sigma^2\big)\,dt+\sigma\,dW_t .
+\end{equation}
+Integrating \eqref{eq:gbm} from $t$ to $T$ gives
+\begin{equation}
+X_T=X_t+\big(m-\tfrac12\sigma^2\big)\tau_t+\sigma\,(W_T-W_t).
+\end{equation}
+Given the information $\mathcal F_t$ up to $t$, the log price at $T$ is normal with mean $X_t+(m-\tfrac12\sigma^2)\tau_t$ and variance $\sigma^2\tau_t$. Under $\Q$ the mean is
+\begin{equation}\label{eq:fair0}
+x^*_t=X_t-\tfrac12\sigma^2\tau_t=\ln S_t-\tfrac12\sigma^2\tau_t .
+\end{equation}
+We call $x^*_t$ the \emph{stock's price for the contract date}: the expected and the median value of $\ln S_T$ under $\Q$. The term $-\tfrac12\sigma^2\tau_t$ shifts today's log stock price to the median of the log price on the contract date. Jensen's inequality (the average of a concave function lies below the function of the average) gives the sign of this shift, and \eqref{eq:gbm} gives its size. Because $S$ is a martingale under $\Q$ and $\ln$ is concave, $\mathbb E_\Q\ln S_T$ lies below $\ln S_t$. The gap is exactly $\tfrac12\sigma^2\tau_t$.
+
+\subsubsection{Price a close-above contract}\label{sec:digital}
+We need the price that a close-above contract should trade at. The answer is a probability. A contract with strike $K$ pays \$1 if $S_T>K$. With a zero interest rate its price is the expected payoff under $\Q$ \cite{shreve2004}:
+\begin{equation}
+p_t=\mathbb E_\Q\big[\mathbf 1\{S_T>K\}\mid\mathcal F_t\big]=\Q\big(X_T>k\mid\mathcal F_t\big).
+\end{equation}
+Under $\Q$ we have $X_T\mid\mathcal F_t\sim N(x^*_t,\sigma^2\tau_t)$. With $Z$ standard normal and $\Phi$ its distribution function,
+\begin{equation}\label{eq:digital}
+p_t=\Q\Big(Z>\frac{\ln K-x^*_t}{\sigma\sqrt{\tau_t}}\Big)=\Phi(d_t),\qquad d_t=\frac{\ln S_t-\ln K-\tfrac12\sigma^2\tau_t}{\sigma\sqrt{\tau_t}} .
+\end{equation}
+The same price solves a partial differential equation. By the Feynman-Kac theorem (the theorem that turns an expected payoff into the solution of a partial differential equation) \cite{shreve2004}, the function $u(t,x)=\mathbb E_\Q[\mathbf 1\{X_T>k\}\mid X_t=x]$ solves $u_t-\tfrac12\sigma^2u_x+\tfrac12\sigma^2u_{xx}=0$ with the terminal condition $u(T,x)=\mathbf 1\{x>k\}$. Equation \eqref{eq:digital} is its closed-form solution. A contract that pays if $S_T<K$ has price $1-p_t$. We call the quantity $\Phi^{-1}(p_t)=d_t$ the \emph{distance} of the stock from the strike. It counts standard deviations.
+
+\subsubsection{Price a touch contract}\label{sec:touch}
+A touch contract asks a different question: what is the chance that the stock reaches the strike at any time before $T$? A contract that pays \$1 if the stock touches a strike $K>S_t$ before $T$ is a first-passage claim (a claim that pays when the price first reaches the strike). For a driftless Brownian motion $B$ and a level $a>0$, the reflection principle (a path that touches the level is equally likely to end above or below it afterward; touching is therefore twice as likely as ending above) gives $\Pb(\max_{s\le\tau}B_s\ge a)=2\,\Pb(B_\tau\ge a)=2\Phi(-a/\sqrt\tau)$ \cite{shreve2004}: reflecting the path after it first hits $a$ maps every path that hits $a$ and ends below it onto a path that ends above it. Because the log price has the drift $-\tfrac12\sigma^2$ under $\Q$, the reflection value gives the leading term of the price. With $a_t=\ln K-X_t$, $u=a_t/(\sigma\sqrt{\tau_t})$ and $\varepsilon=\sigma\sqrt{\tau_t}/2$, the exact first-passage price is \cite{shreve2004}
+\begin{equation}\label{eq:touchP}
+P_t=\Phi(-u-\varepsilon)+e^{-2u\varepsilon}\,\Phi(-u+\varepsilon).
+\end{equation}
+The reflection value is $2\Phi(-u)$. The two differ by a factor $1-u\varepsilon+O(\varepsilon^2)$ (Section~\ref{sec:ximath}). A touch contract below the stock follows by symmetry.
+
+\subsubsection{Read one stock price off a ladder}\label{sec:ladderread}
+In a ladder (Section~\ref{sec:data}) the strikes are $K_1,K_2,\dots$. Each contract in it is a \emph{rung}: one contract at one strike. Every rung responds to the same stock. One log stock price and one spread generate all the rung prices. Let $\mu$ be that log stock price. The ladder's \emph{spread} $s$ is the standard deviation of $\ln S_T$ that the ladder implies. Rung $i$ then has the price
+\begin{equation}\label{eq:ladderprice}
+p_i=\Phi\Big(\frac{\mu-\ln K_i}{s}\Big)+\varepsilon_i.
+\end{equation}
+Here $\varepsilon_i$ is the noise in the observed price of contract $i$. We call $\mu$ Polymarket's implied stock price for the contract date. When the ladder's implied stock price and spread equal the stock's, $\mu=\ln S-\tfrac12\sigma^2\tau$ and $s=\sigma\sqrt\tau$. Equation \eqref{eq:ladderprice} then returns the close-above price of \eqref{eq:digital}. Section~\ref{sec:ladder} lets $\mu$ and $s$ differ from these values and follow the stock over time.
+
+
+\subsection{Standardizing contract price moves}\label{sec:xi}
+Section~\ref{sec:price} prices one contract alone. The news test needs a reaction that compares across contracts. A raw price move means different things for different contracts for two reasons. Price matters: a one-cent move is a 50\% return on a 2-cent contract and a 2\% return on a 50-cent contract. Time left matters too: at 30\% volatility, a 1\% stock move changes the price of a contract struck at the current stock price by 20 cents with 1 trading day left and by 3.8 cents with 30. Averaging raw moves across contracts would let contracts priced under 5 cents or over 95 cents and contracts one day from expiry dominate the average. We need a reaction that means the same thing for every contract. The standardization below is ours.
+
+Equation \eqref{eq:digital} converts a price into the stock's distance from the strike. Let $p_c(t)$ be the last trade price of contract $c$ before $t$. We define
+\begin{equation}\label{eq:xdef}
+z_c(t)=\Phi^{-1}\big(p_c(t)\big),\qquad x_c(t)=z_c(t)\sqrt{\tau_c(t)} .
+\end{equation}
+For a close-above contract $x_c(t)=(\ln S_t-\ln K)/\sigma-\sigma\tau_c(t)/2$. This is the log-price gap in volatility units, less the Itô term of \eqref{eq:fair0} (the $\tfrac12\sigma^2\tau$ shift of today's log stock price to its median on the contract date). Multiplying $z_c$ by $\sqrt{\tau_c}$ converts the distance from standard deviations of the remaining time into standard deviations of one unit of time. The Itô term makes $x_c$ a Brownian motion under $\Q$ (Proposition~\ref{prop:xi}). Because $x_c$ comes from the quoted price and the calendar alone, every contract yields it directly.
+
+The contract reaction is the change in $x_c$ over the 24 hours divided by the square root of the trading time that the 24 hours span:
+\begin{equation}\label{eq:xidef0}
+\xi_{c,d}=\frac{x_c(m_d+24\mathrm{h})-x_c(m_d)}{\sqrt{\Delta t_{c,d}}},\qquad
+\Delta t_{c,d}=\tau_c(m_d)-\tau_c(m_d+24\mathrm{h}).
+\end{equation}
+If the stock follows \eqref{eq:gbm0}, the change in $x_c$ over $\Delta t_{c,d}$ is normal with variance $\Delta t_{c,d}$. Its mean is zero under $\Q$ and $(m/\sigma)\Delta t_{c,d}$ under $\Pb$. At an annual Sharpe ratio of 0.5 that shift is 0.03 in $\xi$. Dividing by $\sqrt{\Delta t_{c,d}}$ gives a variable of variance 1. With correct pricing and constant volatility, $\xi_{c,d}$ is standard normal under $\Q$ for every contract at every price and time left. The window is the midnight-to-midnight 24 hours of Section~\ref{sec:bet}. A variant window runs from the 16:00 Eastern close of one session to the next. In it $\Delta t_{c,d}$ spans the trading time between the closes.
+
+The company reaction averages $\xi_{c,d}$ with dollar weights $w_{c,d}$ (the dollars traded in contract $c$ on day $d$):
+\begin{equation}
+\xi_{k,d}=\frac{\sum_{c\in k} w_{c,d}\,\xi_{c,d}}{\sum_{c\in k} w_{c,d}}.
+\end{equation}
+Close-above and touch contracts link to the stock's distance from a strike. The average uses only these two types. A touch contract uses $\Phi^{-1}(1-p/2)$ for $z_c(t)$ because of the reflection value of Section~\ref{sec:touch}. For a touch contract $z_c(t)$ is a distance to the strike and moves opposite to the stock: it shrinks when the stock rises toward the strike of an up-touch contract. The up-touch contract takes the sign $-1$ and the down-touch contract takes the sign $+1$. Contracts that pay when the stock closes above a price take the sign $+1$. Contracts that pay when it closes below a price use $1-p$ with the sign $+1$. Under this convention $\xi>0$ means good news for the stock in every case. A 24-hour window with $\Delta t_{c,d}=0$ (a window that falls entirely on a weekend, for example) leaves $\xi$ undefined. A contract that settles inside the window drops out of $\xi$ and of the news regressor of the ladder model. The money return and Trade 2 keep such a contract (Sections~\ref{sec:bet} and~\ref{sec:trade2}). Like a standardized stock return, $\xi=1$ is a move of one standard deviation. A value between $-1$ and $1$ is a move within one standard deviation of the stock. A contract enters the average when it is open at $m_d$, its cumulative volume through day $d$ is at least \$1,000, and it trades within the 24 hours.
+
+We train the news score to predict $\xi$ (Section~\ref{sec:fit}). That makes $\xi$ the target that the news shock must forecast. If every contract price equals the price that the stock implies, a close-above contract's $\xi$ equals the standardized stock return $\hat\xi$ of Corollary~\ref{cor:level}(b).
+
+\subsubsection{Properties of the standardized reaction}\label{sec:ximath}
+We ask whether $\xi$ means the same for every contract. We use the stock model of Sections~\ref{sec:gbm} and~\ref{sec:ito}. The contract trades at the model price $p_t=\Q(S_T>K\mid\mathcal F_t)$. The window runs from $t_0$ to $t_1=t_0+\Delta t$. The calendar fixes $\Delta t=\tau_{t_0}-\tau_{t_1}>0$ and we assume $\tau_{t_1}>0$. Because the results use only $\Delta t$, they hold for the midnight window and for the close-to-close window. In this notation
+\begin{equation}\label{eq:xidef}
+x_t=\Phi^{-1}(p_t)\sqrt{\tau_t},\qquad \xi=\frac{x_{t_1}-x_{t_0}}{\sqrt{\Delta t}} .
+\end{equation}
+
+\begin{proposition}[Close-above contracts]\label{prop:xi}
+Under this setting, $\Phi^{-1}(p_t)=d_t$ with
+\[d_t=\frac{X_t-k-\frac12\sigma^2\tau_t}{\sigma\sqrt{\tau_t}}.\]
+Also
+\begin{equation}\label{eq:xBM}
+x_t=\frac{X_t-k}{\sigma}-\frac{\sigma\tau_t}{2}.
+\end{equation}
+Then:
+\begin{enumerate}
+\item[(i)] Under $\mathbb Q$ the process $x_t$ is a standard Brownian motion with $x_t=x_{t_0}+(W_t-W_{t_0})$ for $t\ge t_0$.
+\item[(ii)] Under $\mathbb Q$ the reaction $\xi$ has the exact law $N(0,1)$ for every $\Delta t<\tau_{t_0}$, and $\xi$ is independent of $\mathcal F_{t_0}$. In particular $\xi$ is independent of the price $p_{t_0}$, the strike, and the time left.
+\item[(iii)] Under $\mathbb P$ the reaction has the exact law $N\big(\gamma\sqrt{\Delta t},\,1\big)$ with $\gamma=m/\sigma$.
+\item[(iv)] For a contract that pays if $S_T<K$, replace $p_t$ by $1-p_t$ in \eqref{eq:xidef}. The same statements hold.
+\end{enumerate}
+\end{proposition}
+
+The proof idea is that under $\mathbb Q$ the log price at the contract's date is normal. That gives $p_t=\Phi(d_t)$ and \eqref{eq:xBM}. The $-\frac12\sigma^2$ drift of the log price and the shrinking time left move $x$ in opposite directions by the same amount. What remains is $(m/\sigma)\,dt+dW_t$. Appendix~\ref{app:proofs} holds the full argument.
+
+Under the model, the contract's price level leaves the law of $\xi$ unchanged. A reaction of a given standardized size has the same probability for a 5-cent contract and a 90-cent contract. It has the same probability for a contract with 2 days left and one with 200. Under $\mathbb P$ the only departure from $N(0,1)$ is the shift $\gamma\sqrt{\Delta t}$.
+
+\begin{corollary}[Level invariance and identification]\label{cor:level}
+(a) Under $\mathbb Q$, $\mathrm{Var}(\xi\mid p_{t_0})=1$ for every $p_{t_0}\in(0,1)$. The log-odds reaction $y=\ell(t_1)-\ell(t_0)$ uses $\ell=\ln\frac{p}{1-p}$. For small $\Delta t$ it has
+\begin{equation}\label{eq:sdy}
+\mathrm{sd}(y\mid p_{t_0})\approx\frac{\varphi\big(\Phi^{-1}(p_{t_0})\big)}{p_{t_0}(1-p_{t_0})}\sqrt{\frac{\Delta t}{\tau_{t_0}}}.
+\end{equation}
+Here $\varphi$ is the standard normal density. (b) All close-above contracts on the same stock and window have the same $\xi$. It equals the stock's standardized return
+\begin{equation}\label{eq:xihat}
+\hat\xi=\frac{r+\frac12\sigma^2\Delta t}{\sigma\sqrt{\Delta t}},\qquad r=X_{t_1}-X_{t_0}.
+\end{equation}
+\end{corollary}
+
+Part (a) follows from Proposition~\ref{prop:xi}(ii). The spread of the log-odds reaction in \eqref{eq:sdy} grows as $1/\sqrt{\tau}$ and rises toward the extreme prices. Part (b) follows because \eqref{eq:xBM} holds for every strike and date. We compute $\hat\xi$ from stock prices.
+
+Five further results relax one assumption each and keep the others. First, a touch contract has the exact first-passage price $P_t$ of \eqref{eq:touchP}. It equals the reflection value $2\Phi(-u)$ times $1-u\varepsilon+O(\varepsilon^2)$. Its $\xi$ is exactly $N(0,1)$ when the log price is a martingale. When the log price has drift, $\xi$ has variance $1+\sigma\sqrt{\tau_{t_0}}\,m'(u)$ to first order. Here $m'(u)=(1+u^2)\Phi(-u)/\varphi(u)-u\in(0,\sqrt{\pi/2}]$. Second, if the market prices contracts with a constant volatility $\sigma_m$ while the stock has volatility $\sigma$, then $\xi\sim N\big(\delta\sqrt{\Delta t},\rho^2\big)$ with $\rho=\sigma/\sigma_m$ and $\delta=\big(m-\tfrac12(\sigma^2-\sigma_m^2)\big)/\sigma_m$. A common $\rho$ rescales every bet equally and leaves a Sharpe ratio unchanged. Third, if the stock's variance moves during the window, then $\xi=\sqrt{W}\,\epsilon$ with $\epsilon\sim N(0,1)$ and $W$ the ratio of realized to priced variance. This scale mixture (a normal variable whose variance is itself random) gives $\mathrm{Var}(\xi)=\mathbb E W$ and excess kurtosis (the weight of the tails relative to a normal distribution, whose value is 0) of $3\,\mathrm{CV}^2(W)\ge0$. Here $\mathrm{CV}$ is the coefficient of variation of $W$ (its standard deviation divided by its mean). Fourth, we clip prices to $[0.001,0.999]$. This bounds $|\xi_{\mathrm{close}}|\le3.09(\sqrt n+\sqrt{n-1})$ with $n=\tau_{t_0}/\Delta t$ sessions left. Fifth, quote noise of standard deviation $s$ in the price adds the variance $2s^2n/\varphi\big(\Phi^{-1}(p)\big)^2$. This variance rises toward extreme prices and with the time left. With quote noise, the variance of $\xi$ depends on the price and the time left.
+
+We compared $\xi$ with these predictions on the 13,690 training contract-windows before Aug 28, 2026. The mean was $-0.001$, the variance 1.02, the skewness (the lean toward one side, 0 for a normal distribution) $-0.14$, and the excess kurtosis 6.96. A share of 4.7\% of the values had absolute value above 1.96. A standard normal has 5\%. The variance and the tail share matched a standard normal. The heavy tails fit the scale mixture. Close-above contracts had variance 1.21 and excess kurtosis 9.74. Up-touch contracts had mean $+0.28$ and down-touch contracts $-0.26$. The touch result predicts 0 for both. A drift at an annual Sharpe ratio of 0.5 shifts $\xi$ by only 0.03. Removing that drift leaves an unexplained part of $+0.25$ for up-touch contracts and $-0.29$ for down-touch contracts. Quote noise predicts the highest variance at extreme prices. The variance ran 0.89 below 5 cents, 0.84 from 5 to 20 cents, 1.02 from 20 to 50 cents, 1.39 from 50 to 80 cents, 1.27 from 80 to 95 cents, and 0.86 above 95 cents. The variance peaked at 50 to 80 cents and fell to 0.86 above 95 cents. The data contradict the quote-noise prediction. Contracts with 21 to 63 days left had variance 4.43 (interval 1.26 to 8.78) on 189 windows.
+
+
+\subsection{Modeling how Polymarket follows the stock}\label{sec:ladder}
+Section~\ref{sec:price} prices one contract alone. A lagging price could come from slow adjustment, quote noise, or news. A single contract confounds the three. A company can have a ladder of contracts on one date. Each contract on the ladder has its own strike. Several rungs on one date fix the implied stock price and the spread together. Three questions drive this part. How fast does the ladder follow the stock? How much of what we see is quote noise (random error in the quoted price)? Does news move the ladder beyond what the stock already did? One model answers all three. Its first part is the stock's own price for the contract date, $x^*_t=\ln S_t-\tfrac12\sigma^2\tau_t$ of \eqref{eq:fair0}. The second part lets Polymarket's implied stock price close part of its gap to $x^*_t$ with every trade. The third part gives the ladder its own spread and its own price noise. A Kalman filter (Section~\ref{sec:ekf}) separates the noise from the state. The fourth part is the news term $\beta\,\mathrm{news}_t$. It uses the news score of Section~\ref{sec:fit}.
+
+\subsubsection{Implied stock price, spread, and price noise}\label{sec:model}
+Because rungs on the same date respond to the same stock, the model gives each event one hidden implied stock price and one hidden spread. Every rung price is a noisy reading of the two. We write $e$ for an event (Section~\ref{sec:data}). Rung $i$ is a contract in the event with strike $K_i$. A \emph{step} $t$ is a day on which the event has at least one traded rung in the window of Section~\ref{sec:bet}. For close-above events we use the close-above rungs. For touch events we use the touch rungs. We fit the two kinds separately. We write $n_t$ for the number of trades on the event's rungs in the step, $D_t$ for the sessions since the previous step, $\tau_t$ for the time left in trading years, and $\sigma_t$ for the stock's volatility. We estimate $\sigma_t$ as the exponentially weighted volatility of past daily returns (recent days count more; the weights halve every 20 trading days). The estimate needs at least 20 observations.
+
+The ladder has two hidden states. The first is $\mu_t$, Polymarket's implied stock price: the log stock price that minimizes the gap between the model prices and the observed prices of all the event's rungs. It is the median of $\ln S_T$ that all rungs imply together. If the ladder were efficient (prices always equal the value that the stock implies), $\mu_t$ would equal the stock's price for the contract date $x^*_t=\ln S_t-\tfrac12\sigma_t^2\tau_t$ of \eqref{eq:fair0}. We let $\mu_t$ close part of its gap to $x^*_t$ with every trade (partial adjustment). Each trade moves the implied stock price by $d\mu=\lambda\,(x^*-\mu)$. Here $\lambda>0$ is the closing rate per trade. One trade multiplies the gap by $e^{-\lambda}$ and closes the share $\kappa=1-e^{-\lambda}\in(0,1]$ of the gap ($\kappa=1$ is the limit of an infinitely fast closing rate). Over the $n_t$ trades of step $t$ the gap shrinks by $(1-\kappa)^{n_t}$. This is the exact solution of partial adjustment on a trade clock \cite{amihud1987}. A value $\kappa=1$ means that one trade closes the whole gap. The share of the gap closed in step $t$ is
+\begin{equation}\label{eq:kappat}
+\kappa_t=1-(1-\kappa)^{n_t}.
+\end{equation}
+The day's news and a random innovation (the random move that remains after every other term) also move the implied stock price:
+\begin{equation}\label{eq:state}
+\mu_t=\mu_{t-1}+\kappa_t\,(x^*_t-\mu_{t-1})+\beta\,\mathrm{news}_t+\eta_t,\qquad
+\eta_t\sim N\big(0,\ \omega^2 n_t\big).
+\end{equation}
+As in a model with a trade clock \cite{clark1973,ane2000}, the innovation variance grows with the trade count: $n_t$ trades add $n_t$ independent moves of variance $\omega^2$. The news regressor is $\mathrm{news}_t=\hat s_{k,d}\,\sigma_t\sqrt{\Delta t}$. Here $\hat s_{k,d}$ is the out-of-sample predicted $\xi$ of Section~\ref{sec:fit} for the company and day, and $\Delta t$ is the window's trading time. The coefficient $\beta$ is the share of the news-predicted move $\hat s_{k,d}\sigma_t\sqrt{\Delta t}$ that reaches the implied stock price. Because the score is zero before Aug 28, 2026 and for any company and day with a missing prediction, the test days alone identify $\beta$.
+
+The ladder needs its own spread. Because the log ratio of the ladder's volatility to the stock's volatility varies within events, a single global ratio would fit the events poorly. We give the ladder its own spread:
+\begin{equation}\label{eq:vstate}
+v_t=v_{t-1}+\zeta_t,\quad \zeta_t\sim N(0,\,q\,D_t),\qquad s_t=e^{v_t}\,\sigma_t\sqrt{\tau_t}.
+\end{equation}
+Here $v_t=\ln(\sigma_{\mathrm{PM}}/\sigma)$ is the second hidden state, the log volatility premium: the log of the ratio between the volatility that the ladder implies and the stock's volatility. The spread $s_t$ is the standard deviation of $\ln S_T$ that the ladder implies. The log ratio follows a random walk with variance $q$ per session. The limit $q\to0$ gives a constant volatility ratio per event.
+
+Because the data reach the model through the rung prices, we write each price as a noisy reading of the two hidden states. Each rung with a row in step $t$ reports its price. For a close-above rung (with $p$ replaced by $1-p$ for a contract that pays below the strike),
+\begin{equation}\label{eq:obs}
+p_{i,t}=h_i(\mu_t,v_t)+e_{i,t},\qquad h_i=\Phi\!\Big(\frac{\mu_t-\ln K_i}{s_t}\Big),\qquad e_{i,t}\sim N(0,\psi^2).
+\end{equation}
+This is the digital-option price \eqref{eq:digital} where we replace the stock's price for the contract date $x^*_t$ with Polymarket's implied stock price $\mu_t$ and the stock's own spread $\sigma\sqrt{\tau_t}$ with $s_t$. For a touch rung, the reflection value of Section~\ref{sec:touch} gives
+\begin{equation}\label{eq:obstouch}
+h_i=2\,\Phi\!\Big(-\frac{|\ln K_i-\mu_t|}{s_t}\Big).
+\end{equation}
+Here an up-touch strike lies above $\mu_t$ and a down-touch strike lies below it. We measure the quote noise $e_{i,t}$ in price units (dollars). It is independent across rungs. We apply one cutoff: the pipeline's clip to $[0.001,0.999]$. A rung with zero rows in step $t$ is missing. We drop it from that step. The filter then relies on the other rungs and on the state equation.
+
+At an event's first observed step, $\mu\sim N(x^*_0,P_{0\mu})$ and $v\sim N(v_0,P_{0v})$. The mean of $\mu$ is the stock's price for the contract date. The mean $v_0$ is the event's median per-step log ratio from the per-step probit regression (a regression of $\Phi^{-1}(p)$ on the log strike), or the global median when that regression is undefined for the event. We estimate $P_{0\mu}$ and $P_{0v}$ by maximum likelihood (the values under which the observed prices have the highest probability).
+
+\subsubsection{Efficient benchmark and plain regression}\label{sec:nest}
+The model contains the efficient benchmark of Section~\ref{sec:price}. With $\kappa=1$, $\beta=0$, $\omega=0$, and $v_t\equiv0$, every step with a trade has $\mu_t=x^*_t$. A noise-free close-above rung then has the price $\Phi(d_t)$ of \eqref{eq:digital}. Every rung then has the stock's standardized reaction $\hat\xi$ of \eqref{eq:xihat}. Tests of $\kappa=1$ and $\beta=0$ test efficiency from inside one model.
+
+The plain regression regresses the measured move of the implied stock price on the lagged measured gap to the stock's price for the contract date. Its slope, the naive slope, would estimate $\kappa$. Quote noise biases that slope upward. This is the errors-in-variables problem: a regressor measured with noise biases its slope. Let $\hat\mu_t=\mu_t+\varepsilon_t$ be the implied stock price that we read off the rung prices. Here $\varepsilon_t$ is white noise (uncorrelated across steps) of variance $\sigma_\varepsilon^2$ that is independent of the state. Write $g_t=x^*_t-\mu_t$ for the true gap and $\hat g_t=x^*_t-\hat\mu_t$ for the measured gap. Let $n_t=n$ be constant, $\bar\kappa=1-(1-\kappa)^n$, and $\beta=0$.
+
+\begin{proposition}[Errors in variables]\label{prop:eiv}
+Let $x^*_t=x^*_{t-1}+\nu_t$ with $\nu_t$ mean zero and variance $\sigma_\nu^2$, let $\bar\kappa\in(0,1]$, and let $\sigma_\eta^2=\omega^2n$. Let $b$ be the least-squares slope of $\hat\mu_t-\hat\mu_{t-1}$ on $\hat g_{t-1}$. Then the gap has the stationary variance
+\begin{equation}\label{eq:vg}
+V_g=\frac{(1-\bar\kappa)^2\sigma_\nu^2+\sigma_\eta^2}{\bar\kappa(2-\bar\kappa)}.
+\end{equation}
+As the number of steps grows, $b$ converges to
+\begin{equation}\label{eq:eiv}
+\operatorname{plim}\,b=\bar\kappa+(1-\bar\kappa)\,\frac{\sigma_\varepsilon^2}{V_g+\sigma_\varepsilon^2}.
+\end{equation}
+The bias is nonnegative and vanishes if and only if $\bar\kappa=1$ or $\sigma_\varepsilon=0$.
+\end{proposition}
+
+A noise shock that lifts the measured implied stock price shrinks the measured gap for one step. The gap returns at the next step. The next measured move has the sign of the measured gap and looks like catch-up even when $\kappa$ is small. The filter of the next subsection estimates $\psi$ jointly with $\kappa$ and weighs each price by its noise. The proof is in Appendix~\ref{app:proofs}.
+
+\subsubsection{Kalman filter and maximum likelihood}\label{sec:ekf}
+Prices measure the hidden state $(\mu_t,v_t)$ with noise. The extended Kalman filter separates a hidden state from noisy measurements step by step \cite{durbinkoopman2012}. Because the observation \eqref{eq:obs} is nonlinear in the state, we linearize it at the predicted state and run the filter. The filter returns the likelihood of each step given the steps before it. A step whose rungs are all missing skips the update. We pool the likelihood over events with one parameter vector $\theta=(\kappa,\beta,\omega,\psi,q,P_{0v},P_{0\mu})$. Each event has its own hidden path and shares only $\theta$. We maximize over $\mathrm{logit}\,\kappa=\ln[\kappa/(1-\kappa)]$, over the logarithms of $\omega,\psi,q,P_{0v}$, and $P_{0\mu}$, and over $\beta$ itself. Every start value comes from the data: the naive slope, the residuals of the plain regression, and the per-step probit regressions of price on log strike.
+
+Because the likelihood has local maxima, we profile it over a grid of $\mathrm{logit}\,\kappa$ (we fix $\kappa$ at each grid value and maximize over the other parameters) before the free fit. The 95\% interval for $\kappa$ collects the values whose profile log likelihood lies within $1.92$ of the maximum. We report three derived quantities with the same interval method. The same-day closure is $1-(1-\kappa)^{\tilde n}$ with $\tilde n$ the median number of trades per event-day (one event on one day with at least one traded rung). A news day is an event-day with a news score. The half-life in trades is $\ln\tfrac12/\ln(1-\kappa)$. The volatility ratio is $e^{v}$ at the median. We fit the dynamics on all days from Nov 2, 2025 to Oct 28, 2026. The news effect $\beta$ needs the out-of-sample score. That score exists on test days alone. The trading tests of Section~\ref{sec:trade1} refit $\theta$ on the training days from Nov 2, 2025 to Aug 27, 2026 and trade on test days. The null $\kappa=1$ lies on the boundary of the parameter space ($\kappa=1$ is the largest value that $\kappa$ can take). There the likelihood-ratio (LR) statistic (twice the gain in log likelihood from freeing $\kappa$) follows a 50-50 mixture of 0 and a chi-square with 1 degree of freedom. Under the 50-50 mixture the true $p$-value is half the chi-square $p$-value. The chi-square $p$-values that we report are therefore conservative (twice the true value). A parametric bootstrap that simulates the model with $\kappa=1$ would give a simulated $p$-value; we leave it for future work (Section~\ref{sec:limits}).
+
+\subsubsection{Identification and precision}\label{sec:ident}
+Proposition~\ref{prop:eiv} shows that a regression on the measured gap overstates $\bar\kappa$. The model itself corrects that problem. We observe $x^*_t$ exactly. It moves the state at known times. The state's response to $x^*_t$ identifies $\kappa$ from the exact path of $x^*_t$. Write $a_t=(1-\kappa)^{n_t}$. The state equation then reads
+\begin{equation}\label{eq:id-state}
+\mu_t=a_t\mu_{t-1}+(1-a_t)\,x^*_t+\beta\,\mathrm{news}_t+\eta_t,\qquad \eta_t\sim N(0,\omega^2 n_t).
+\end{equation}
+The observation equation is $p_{i,t}=\Phi\big((\mu_t-\ln K_i)/s_t\big)+e_{i,t}$ with $e_{i,t}\sim N(0,\psi^2)$. Let $\mathcal D$ denote the design of one event: the path $x^*_{0:T}$, the trade counts $n_{1:T}$, the news scores, the strikes $\ln K_i$, the spreads $s_t$, and the pattern of rungs that have a row at each step.
+
+\begin{assumption}[Exogenous design]\label{as:design}
+The shocks $\mu_0,\eta_{1:T},e_{i,t}$ are mutually independent and independent of $\mathcal D$. They follow the Gaussian laws of the model, and $\mu_0\sim N(x^*_0,P_0)$. A step is observed if and only if $n_t\ge1$, and the set of observed rungs is a function of $\mathcal D$.
+\end{assumption}
+
+\begin{assumption}[Known spread, unclipped prices]\label{as:scale}
+The spread $s_t>0$ is a known function of $\mathcal D$. We use the prices before the $(0.001,0.999)$ clip.
+\end{assumption}
+
+\begin{assumption}[Design variation]\label{as:support}
+For some step $t$ with $\Pr(n_t\ge1)>0$, the joint support of $(x^*_{0:t},\mathrm{news}_{1:t})$ given $n_{1:t}$ contains a nonempty open set, and step $t$ has at least two observed rungs with distinct log strikes. The log strike varies given all other design components.
+\end{assumption}
+
+Assumption~\ref{as:design} says that missing rungs are missing at random given the design. Given $\mathcal D$, $\mu_t$ is Gaussian with mean $m_t$ and variance $P_t$:
+\begin{equation}\label{eq:id-moments}
+m_t=a_tm_{t-1}+(1-a_t)x^*_t+\beta\,\mathrm{news}_t,\qquad P_t=a_t^2P_{t-1}+\omega^2n_t,\qquad m_0=x^*_0.
+\end{equation}
+Quote noise has mean zero. Averaging a probit (the normal distribution function $\Phi$ of a standardized score) over this Gaussian gives a probit with a wider spread:
+\begin{equation}\label{eq:id-probit}
+\mathbb E\,\Phi\Big(\frac{\mu_t-\ln K}{s}\,\Big|\,\mathcal D\Big)=\Phi\Big(\frac{m_t-\ln K}{\sqrt{s^2+P_t}}\Big).
+\end{equation}
+
+\begin{theorem}[Exact identification of $\kappa$ and $\beta$]\label{thm:ident}
+Under Assumptions~\ref{as:design}--\ref{as:support}, the conditional mean function $\mathbb E[p_{i,t}\mid\mathcal D,\ \text{rung }i\text{ observed at }t]$ determines $\kappa$ and $\beta$, for every $\psi>0$, every $\omega\ge0$, and every $P_0\ge0$.
+\end{theorem}
+
+The proof idea is that by \eqref{eq:id-probit} the probit inverse of the mean price is a straight-line (affine) function of the log strike. Two distinct strikes at one step identify $m_t$. By \eqref{eq:id-moments}, $m_t$ is an affine function of $(x^*_{0:t},\mathrm{news}_{1:t})$ whose coefficients are $1-(1-\kappa)^{n_t}$ and $\beta$. Variation of the design on an open set identifies these coefficients. Then $\kappa$ follows because $(1-\kappa)^{n}$ is strictly decreasing. We prove it in Appendix~\ref{app:proofs}.
+
+\begin{theorem}[Consistency]\label{thm:consist}
+Let events be independent with one common law and a bounded design. Let $\theta^*$ be the unique maximizer of the expected log likelihood that the filter computes (the pseudo-true value, the parameter the filter would settle on with unlimited data). The numbered assumptions are in Appendix~\ref{app:proofs}.
+(a) The filter estimator $\hat\theta_E$ converges almost surely to $\theta^*$ as the number of events $E$ grows.
+(b) If the observation is linear in the state and the spread is known, $\theta^*$ equals the true value $\theta_0$ and $\hat\theta_E\to\theta_0$ almost surely.
+(c) In the nonlinear model with known spread, unclipped prices, and strikes that vary, the mean-matching estimator (nonlinear least squares on \eqref{eq:id-probit}) is consistent for $(\kappa,\beta,\omega,P_{0\mu})$.
+\end{theorem}
+
+The proof idea has three parts. For (a), the filter likelihood is continuous on a compact box and has a bound with a finite mean. A uniform law of large numbers holds (sample averages converge to their expected values at once for every parameter value). A unique maximizer then pulls the estimate to $\theta^*$ \cite{neweymcfadden1994}. For (b), the filter is the exact Gaussian likelihood in the linear model, the Kullback-Leibler inequality (the expected log likelihood is highest at the true law) makes the truth the maximizer, and equal means and covariances fix every parameter. For (c), the squared prediction error has the true mean function as its only minimizer, and \eqref{eq:id-probit} turns that mean function into straight lines in $\ln K$. In the nonlinear model the filter is a quasi-maximum likelihood estimator (maximum likelihood under a model that may be slightly wrong) \cite{white1982}. A general bound on the distance between $\theta^*$ and $\theta_0$ (the linearization error) remains open. Appendix~\ref{app:proofs} gives the full proof and a simulation.
+
+Theorem~\ref{thm:ident} holds in the nonlinear model. It needs a known spread. A random $v_t$ turns \eqref{eq:id-probit} into a mixture that requires numerical integration. The clip also violates the unclipped-prices assumption and biases the mean for rungs clipped at 0.001 or 0.999. Consistency means that the estimates converge to the true values as the number of events grows. The extended Kalman filter maximum likelihood estimator maximizes a linearized likelihood. Theorem~\ref{thm:consist} gives its consistency for the pseudo-true value. A nonlinear least squares fit of $p_{i,t}$ to the right side of \eqref{eq:id-probit} is an M-estimator (an estimator that maximizes or minimizes a sum over observations). It is consistent under the standard regularity conditions for M-estimators (a compact parameter space, identification, and a uniform law of large numbers).
+
+Precision follows from the Fisher information. The Fisher information is the expected curvature of the log likelihood. In the linearized Gaussian model that the filter treats as exact, the observed rungs of step $t$ carry the information $\Lambda_t=\sum_i\varphi(z_{i,t})^2/s_t^2$ about the implied stock price. Here $z_{i,t}=(\mu_t-\ln K_i)/s_t$. Quote noise adds the variance $\psi^2/\Lambda_t$ to the implied stock price that we read off the rungs. The standard error of $\hat\kappa$ over $E$ independent events is $\big[E\,(\mathcal I^{-1})_{\kappa\kappa}^{-1}\big]^{-1/2}$. Here $\mathcal I$ is the information per event averaged over the design. The same-day closure $1-(1-\kappa)^n$ has the standard error $n(1-\kappa)^{n-1}\operatorname{SE}(\hat\kappa)$ by the delta method (the standard error of a function equals its slope times the standard error of its input). On simulated designs with 160 events and $\kappa=0.263$ the formula gave 0.0256 with the spread known and 0.0344 with the spread free. A linear Monte Carlo simulation (repeated random simulation of the model) gave a standard deviation of 0.028. A nonlinear Monte Carlo simulation gave a root mean squared error (RMSE, the square root of the average squared estimation error) of 0.020. The formula values 0.0256 and 0.0344 exceed the nonlinear Monte Carlo error of 0.020 by factors of 1.28 and 1.72 because the two used different ladder designs. The formula's ladder spread its rungs over $\pm1.8$ standard deviations of the ladder spread around the implied stock price $\mu$. Most rungs therefore sat in the tails of the probit. The slope is small there. The simulation kept rungs within $\pm0.2$ standard deviations of the ladder spread around $\mu$. The slope is large there. The median standard error of the estimated $\mu$ was 0.026 in the formula's panel and 0.014 in the simulated one. On the simulation's own panel (300 draws) the formula matches the simulation: it gave 0.0183 (0.0196 with $\omega,\psi,P_{0\mu}$ profiled), the Hessian of the exact likelihood (its matrix of second derivatives) gave 0.0184, and the Monte Carlo standard deviation of $\hat\kappa$ was 0.0194. On the real ladders the formula gave $\operatorname{SE}(\hat\kappa)=0.0057$ for close-above contracts compared with 0.0059 from the numerical Hessian of the likelihood. The profile interval $[0.0469,\,0.1192]$ was asymmetric. Its side standard errors (the distance from the estimate to each end of the interval, divided by 1.96) were 0.0035 and 0.0334. For touch contracts the formula gave 0.0010 compared with 0.0016 from the Hessian. The profile interval $[0.0180,\,0.0474]$ had side standard errors of 0.0051 and 0.0099. The likelihood is far from quadratic for touch contracts. The formula understated their uncertainty.
+
+\subsubsection{News score}\label{sec:reaction}\label{sec:bet}
+Both the ladder model's news term and the bets of Section~\ref{sec:results} need the news score. The news score is a forecast of a company's reaction from its news shock. Its weights come from earlier days. It enters the ladder model as $\mathrm{news}_t$ and drives the bets that Section~\ref{sec:results} scores.
+\label{sec:fit}The fit needs one reaction number per company and day. The reaction window of day $d$ runs from $m_d$ to $m_d+24$ hours. Section~\ref{sec:xi} sets the rule for the $\xi$ average and drops contracts that settle inside the window. The money return keeps such a contract and uses its last trade before settlement as the exit price. A company enters a bet on day $d$ when it has both news and a qualifying contract.
+
+We score the bets in two units. The standardized reaction $\xi_{k,d}$ of Section~\ref{sec:xi} needs a close-above or touch contract with a valid window. The money return of contract $c$ is $(p_c(m_d+24\mathrm{h})-p_c(m_d))/p_c(m_d)$, and the company's money return averages the contracts with the dollar weights $w_{c,d}$ and takes each contract on its good-news side: sign $+1$ and the YES price when it pays if the stock rises or pays on a KPI, earnings, or valuation result, sign $-1$ and the NO price $1-p$ when it pays if the stock falls.
+
+Each company and day has one reaction $r_{k,d}$ (the standardized reaction $\xi_{k,d}$ or the money return) and one news shock. The fit chooses the weighting of the 2,560 numbers of the shock that would have earned the highest Sharpe ratio on past days. Let $b$ be a vector of 2,560 weights. Here $b_j$ is the weight on number $j$ of $u_{k,d}$. The bet on company $k$ on day $d$ is $\sum_j b_j u_{k,d,j}$. A positive bet gains when the company's reaction is positive and loses when it is negative. A negative bet does the reverse. The return of day $d$ adds the gains over every company with news that day:
+\begin{equation}
+R_d=\sum_k r_{k,d}\sum_j b_j u_{k,d,j}=b\cdot F_d,\qquad F_d=\sum_k r_{k,d}\,u_{k,d}.
+\end{equation}
+The vector $F_d$ has one number for each of the 2,560 numbers of the shock. Entry $j$ is the day's return of a bet that uses number $j$ alone.
+
+Maximum Sharpe ratio regression (MSRR), the method of Didisheim et al.\ \cite{kelly}, chooses $b$. Because a high and steady return is a high Sharpe ratio, it fits the return $R_d$ to 1 on every training day. A penalty $z$ shrinks large weights toward zero. The penalty is necessary because the 2,560 weights outnumber the training days. Stack the vectors $F_d$ of the training days as the rows of $F$, let $\mathbf 1$ be a vector of ones, $I$ the identity matrix, and $z$ the penalty. Then
+\begin{equation}
+\hat b=(F^\top F+z I)^{-1}F^\top\mathbf 1
+\end{equation}
+minimizes $\sum_d (1-b\cdot F_d)^2+z\, b\cdot b$. We choose $z$ by leave-one-out cross-validation inside the training days: leave out one day, fit on the rest, score the left-out day, repeat for every day, and keep the $z$ with the best average score.
+
+Each test day $d$ uses $\hat b$ fit on all days before $d$ (an expanding window that starts on Oct 26, 2025). Every weight comes from earlier days. The Sharpe ratio divides the average return over the $T$ test days by its standard deviation $s$ \cite{lo2002}:
+\begin{equation}
+SR=\frac{\bar R}{s},\qquad \bar R=\frac1T\sum_d R_d.
+\end{equation}
+The test days run from Aug 28 to Oct 29, 2026: 61 days for the money score and 34 for $\xi$. The three versions of the news (shock, raw, and predictable) each go through the same fit. The fit runs once for each score. Each version and each score has its own weight vector.
+
+\section{Results}\label{sec:results}
+
+\subsection{Setup of experiment}\label{sec:setup}
+The experiment puts the question of Section~\ref{sec:question} to the data in five parts. First, we bet on the news. On each test day from Aug 28 to Oct 29, 2026 we bet on every company with news. The size of the bet follows the news score of Section~\ref{sec:fit}. Each bet gains when the company's contracts move in the direction that the news predicts. We sold each bet 24 hours after entry. Every weight used on a test day came from all earlier days (an expanding window starting Oct 26, 2025). We ran the test once.
+
+Second, we score the bets in money (the profit per \$1 bet) on 61 test days and in the standardized reaction $\xi$ (Section~\ref{sec:xi}) on 34 test days. Third, we compare raw news, predictable news, and the news shock (Section~\ref{sec:shock}). Fourth, we model how Polymarket follows the stock (Section~\ref{sec:ladder}). Fifth, we test three trades built on the model. We report each Sharpe ratio per day with its 95\% interval. The news bets also carry a yearly Sharpe ratio.
+
+\subsubsection{Intervals, a Holm correction, and a power formula}
+\label{sec:inference}
+The interval in the tables resamples test days. We draw $T$ days with replacement from the test returns, recompute $SR=\bar R/s$ on each draw, repeat this 10{,}000 times, and take the 2.5th and 97.5th percentiles. Returns on neighboring days can correlate and have skew and heavy tails. A stationary block bootstrap \cite{politis1994} keeps the correlation, the skew, and the heavy tails. It resamples runs of consecutive days of random length (mean 5 days). Correlation within a run survives. The resampling wraps around the end of the sample. We again use 10{,}000 resamples and a fixed seed. Ledoit and Wolf \cite{ledoitwolf2008} recommend a studentized block bootstrap. It divides each resampled Sharpe ratio by its estimated standard error. We take percentiles of the resampled Sharpe ratios directly. As a closed-form check, the sampling variance of the Sharpe ratio for normal returns is $(1+SR^2/2)/T$ \cite{lo2002}. For each of the three Sharpe ratios in $\xi$ (one per version of the news) we test the null that the true value is zero. The two-sided $p$-value from a bootstrap is twice the smaller share of resampled Sharpe ratios on either side of zero. With three tests at the 5\% level the chance of at least one false alarm is 14\% if every null holds. The Holm correction \cite{holm1979} holds that chance at 5\%. It multiplies the smallest $p$-value by 3, the next by 2, and the largest by 1, keeps the adjusted values in the same order, and caps them at 1. We call a Sharpe ratio different from zero when the adjusted $p$-value is below 0.05. A two-sided 5\% test has 80\% power (it detects a true effect in 80\% of repeated samples) against a true daily Sharpe ratio $SR$ when
+\begin{equation}\label{eq:power}
+SR=(z_{0.975}+z_{0.80})\sqrt{\frac{1+SR^2/2}{T}},\qquad z_{0.975}+z_{0.80}=1.96+0.84=2.80.
+\end{equation}
+The true Sharpe ratio must sit 2.80 standard errors above zero for the test to find it four times in five. Solving for $T$ gives $T=2.80^2\,(1+SR^2/2)/SR^2$ days. The ladder model tests the news effect $\beta$ separately. We estimate the news effect $\beta$ of the ladder model by maximum likelihood. A profile-likelihood interval and a likelihood-ratio test of $\beta=0$ (Section~\ref{sec:ekf}) report its precision. That test asks whether news moves the ladder beyond what the stock already did. We report the effect of a one-standard-deviation news day on Polymarket's implied stock price in percent of the stock price.
+
+
+\subsection{Does a company's news shock predict how its Polymarket contracts move?}\label{sec:q1}
+Bets on each version of the news had money Sharpe ratios between $-0.14$ and $0.09$ per day. Every 95\% interval included zero. Bets weighted by the news shock earned a money Sharpe ratio of $-0.14$ per day ($-2.22$ per year) on the 61 test days (interval $-0.42$ to $0.11$; Table~\ref{tab:money}). Bets weighted by raw news earned $0.09$ per day ($1.47$ per year, interval $-0.17$ to $0.33$). Bets weighted by predictable news earned $0.08$ per day ($1.24$ per year, interval $-0.19$ to $0.30$).
+
+The ladder model tests whether the news shock moves prices once the model accounts for the stock. Adding the news shock to the ladder model gave a news effect $\hat\beta$ of $0.36$ with a 95\% interval of $-1.03$ to $1.74$ and a likelihood-ratio $p$-value of 0.61. The test used the 277 news days on touch ladders. Close-above ladders had 14 news days in the test window. That is too few to estimate the effect. A one-standard-deviation news day moved Polymarket's implied stock price by 0.04\%.
+
+\begin{table}[tbp]
+\centering
+\caption{Money Sharpe ratios on the 61 test days from Aug 28 to Oct 29, 2026. The interval is the 95\% day bootstrap with 10{,}000 draws and seed 0.}
+\label{tab:money}
+\footnotesize
+\begin{tabular}{lrrr}
+\toprule
+Bets on & Daily Sharpe & Yearly Sharpe & 95\% CI (days) \\
+\midrule
+News shock & $-0.14$ & $-2.22$ & $[-0.42,\ 0.11]$ \\
+Raw news & $0.09$ & $1.47$ & $[-0.17,\ 0.33]$ \\
+Predictable news & $0.08$ & $1.24$ & $[-0.19,\ 0.30]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The standardized reaction $\xi$ gives a second score on 34 days. News-shock bets earned $-0.09$ per day ($-1.39$ per year) with intervals of $-0.40$ to $0.27$ by days and $-0.32$ to $0.19$ by blocks (Table~\ref{tab:news}). Raw-news bets earned $-0.16$ per day and predictable-news bets earned $-0.10$.
+
+\begin{table}[tbp]
+\centering
+\caption{Sharpe ratios in $\xi$ by version of the news on the 34 test days from Aug 28 to Oct 29, 2026. CI is the 95\% interval from resampling days or blocks of days (mean length 5) with 10{,}000 resamples. The Holm $p$ tests a zero Sharpe ratio and corrects over the three versions.}
+\label{tab:news}
+\footnotesize
+\begin{tabular}{lrrrrr}
+\toprule
+Bets on & Daily Sharpe & 95\% CI (days) & 95\% CI (blocks) & Yearly Sharpe & Holm $p$ (days, blocks) \\
+\midrule
+News shock & $-0.09$ & $[-0.40,\ 0.27]$ & $[-0.32,\ 0.19]$ & $-1.39$ & 1.00, 1.00 \\
+Raw news & $-0.16$ & $[-0.43,\ 0.21]$ & $[-0.43,\ 0.25]$ & $-2.58$ & 0.99, 1.00 \\
+Predictable news & $-0.10$ & $[-0.38,\ 0.30]$ & $[-0.39,\ 0.24]$ & $-1.60$ & 1.00, 1.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Didisheim et al.\ \cite{kelly} find in stocks that bets on the news shock earned more than bets on raw news or on the best anomaly factor. In this window on Polymarket each of the three point estimates lies inside the intervals of the other two.
+
+Solving \eqref{eq:power} for $SR$ shows that 80\% power requires a true daily Sharpe ratio of 0.37 or more at $T=61$ and 0.51 at $T=34$. A bet of the size that Didisheim et al.\ find in stocks (3.1 per year, or $3.1/\sqrt{252}=0.20$ per day) falls below both floors. The intervals of raw news and predictable news include 0.20 per day. Every interval includes zero. The stock itself may move the prices. Trade 1 tests that.
+
+\subsection{Trade 1: betting that contract prices catch up to the stock}\label{sec:trade1}
+With every news interval including zero, the next questions are whether contracts follow the stock and how fast they do. Within a day, close-above contracts closed 95.46\% of the gap between the ladder's implied stock price and the stock's price for the contract date. Touch contracts closed 79.05\%. Table~\ref{tab:ladder} reports the ladder model fitted on all days (Section~\ref{sec:ekf}). A close-above ladder closed the share $\hat\kappa=0.054$ of its gap to the stock's price for the contract date with each trade (profile 95\% interval 0.047 to 0.119). The median event-day had 56 trades for close-above contracts and 55 for touch contracts. With 56 trades the same-day closure was 95.46\% (93.23\% to 99.92\%). The half-life of a gap (the trades needed to close half of it) was 12.56 trades. A touch ladder closed $\hat\kappa=0.028$ per trade (0.018 to 0.047). With 55 trades its same-day closure was 79.05\% (63.15\% to 93.09\%). Its half-life was 24.39 trades. The asymptotic likelihood-ratio (LR) statistic for instant catch-up ($\kappa=1$) was 80.06 for close-above contracts and 685.6 for touch contracts. The chi-square $p$-value was below 0.001 for both types. Because $\kappa=1$ lies on the boundary, the chi-square $p$-value is conservative (twice the true value; Section~\ref{sec:ekf}).
+
+\begin{table}[tbp]
+\centering
+\caption{The ladder model fitted on all days from Nov 2, 2025 to Oct 28, 2026. Brackets give profile 95\% intervals.}
+\label{tab:ladder}
+\small
+\begin{tabular}{lrr}
+\toprule
+ & Close-above & Touch \\
+\midrule
+Share of gap closed per trade $\kappa$ & 0.054 [0.047, 0.119] & 0.028 [0.018, 0.047] \\
+Median trades per event-day & 56 & 55 \\
+Same-day closure & 95.46\% [93.23\%, 99.92\%] & 79.05\% [63.15\%, 93.09\%] \\
+Half-life in trades & 12.56 & 24.39 \\
+Quote noise $\psi$ (dollars) & 0.042 & 0.049 \\
+Volatility ratio $e^{v}$ & 1.49 & 1.28 \\
+Events & 198 & 283 \\
+Event-days & 1,238 & 2,211 \\
+Likelihood-ratio statistic for $\kappa=1$ & 80.06 & 685.6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The ladders implied a larger spread of $\ln S_T$ than the stock's own volatility gives. The implied volatility was 1.49 times the stock's for close-above ladders and 1.28 times for touch ladders. Quote noise had a standard deviation of 4.2 cents for close-above rungs and 4.9 cents for touch rungs.
+
+The naive slope, from the plain regression of the measured move of the implied stock price on the lagged measured gap, was 0.88 for close-above contracts. The filter's same-day closure was 0.9546. Proposition~\ref{prop:eiv} predicts that quote noise raises the naive slope above the true rate. The naive slope lay below the filter's closure. We hypothesize that stale start prices explain this sign. A stale start price is the last trade before a day and can be hours old. It would bias the naive slope downward and offset the upward bias from quote noise. Trade-level timestamps of the start prices would test this hypothesis.
+
+Three diagnostics check the observation equation. First, the rung prices scattered around the fitted curve by 4.8 cents after we removed 0.89 cents of bid-ask bounce (the price alternates between the bid and the ask as buyers and sellers trade). Second, replacing the normal curve with a $t$ distribution (a bell curve with heavier tails, here with 3 degrees of freedom) lowered the rung price error (the gap between a rung's price and the fitted curve, in probability units) from 0.0515 to 0.0489. Third, 24\% of adjacent strike pairs had prices out of order (a higher strike priced above a lower one). Out-of-order pairs arose when the two strikes last traded at different moments. The 4.8 cents of the first diagnostic and the model's quote noise of 4.2 and 4.9 cents are two estimates of the same noise.
+
+Trade 1 bet that the gap between touch-contract prices and the stock, still open at the start of the window, closed over the next 24 hours. The bet bought the contract when the filter predicted a rise in its price and bought the NO side (it pays \$1 if the event is false) when the filter predicted a fall. It entered at the start of the 24-hour window and exited 24 hours later. This bet earned a Sharpe ratio of 0.25 per day before trading costs (95\% interval $-0.12$ to $0.62$). Trading costs are the 0.89 cents that we paid per trade to buy at the ask and sell at the bid. This half-spread is half the gap between the ask and the bid. We measured it from the trades themselves with a bounce regression (a regression that estimates how far the price jumps between the bid and the ask). After these costs the Sharpe ratio was 0.03 per day over 29 test days (interval $-0.34$ to $0.39$). The intervals use the standard error $\sqrt{(1+SR^2/2)/T}$ of Lo \cite{lo2002}. The catch-up trade lost 0.22 of its 0.25 gross Sharpe ratio to the half-spread. A version of Trade 1 that compared the model price with the raw last trade price earned a net Sharpe ratio of 0.20 on the 34 test days with prices at both ends of the window (95\% interval $-0.14$ to $0.54$). The filter's model price gave 0.03 on 29 days.
+
+\subsection{Trade 2: betting on mispriced contracts}\label{sec:trade2}
+Trade 1 bet on the direction of the catch-up. Trade 2 compared each contract's market price with the ladder model's price for it, selling contracts whose market price was above that price and buying contracts whose market price was below it. We held each bet to settlement and paid the half-spread of 0.89 cents on entry. The trade covered 226 contracts in 73 events on 24 days on which a contract settled. After costs it earned a Sharpe ratio of $-0.10$ per day with a 95\% interval of $-0.50$ to $0.30$. Computed by event (one return per event, the average over its contracts), the Sharpe ratio was $-0.13$. A benchmark trade that priced contracts with the stock's volatility alone earned $+0.29$ by day and $-0.04$ by event. Its sign reversed between the day and the event level.
+
+\subsection{Trade 3: buying strikes priced out of order}\label{sec:trade3}
+Trades 1 and 2 depend on the fitted model. Trade 3 depends on an ordering rule: a higher strike's close-above price must be at most a lower strike's. Because every outcome that pays the higher strike also pays the lower strike, prices of close-above contracts on one company and date must fall as the strike rises. In 114 cases a contract with a higher strike traded above a contract with a lower strike on the same company and date. We bought the lower strike (the cheaper contract) and sold the higher strike (the more expensive contract). This collects the price gap up front. Table~\ref{tab:arb} lists what we keep at the contract date. The lower strike pays \$1 when the stock ends above it. The higher strike costs us \$1 when the stock ends above that higher strike. When the stock ends between the strikes we receive \$1 and owe \$0. In the other two cases the payments cancel. Every outcome is a profit.
+
+\begin{table}[tbp]
+\centering
+\caption{Outcomes of buying the lower strike and selling the higher strike, per \$1 of payout. The price gap is the higher strike's price minus the lower strike's price, collected at entry.}
+\label{tab:arb}
+\small
+\begin{tabular}{ll}
+\toprule
+Stock at the contract date & What we keep \\
+\midrule
+Below both strikes & the price gap \\
+Between the strikes & \$1 plus the price gap \\
+Above both strikes & the price gap \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All 114 trades were profitable. They earned an average of 22.27 cents per \$1 of payout and \$226.90 in total over the training days from Nov 2, 2025 to Aug 27, 2026. Close-above contracts covered 16 event-days after Aug 27 and 1,222 before. Trade 3 therefore earned its profits on training days. Trades 1 and 2 traded on test days only. These profits are net of two half-spreads per pair (2 $\times$ 0.89 cents). The next section asks how much volume a strategy of this kind could use.
+
+\section{Limitations}\label{sec:limits}
+Four limits bound what these results show: the market is thin, the test window is short, prices and timestamps are noisy, and few companies have strike ladders. In the test window from Aug 28 to Oct 29, 2026, all 61 companies together traded \$48,768 a day on average. Over the full sample the average was \$128,131 a day (\$51.3M in total). Table~\ref{tab:busy} shows that nine companies carried \$46.41M of the \$51.3M traded. Nvidia led with \$8.17M. Each of the nine traded between \$2,250 and \$3,570 per test day. A firm that wants \$1M a year from a 1\% daily return on the dollars it trades must trade $\$1\text{M}/(0.01\times252)=\$396{,}825$ a day. That is 8.14 times the test-window average. A bet of \$2,250 to \$3,570, the volume of one company per test day in Table~\ref{tab:busy}, is 4.6\% to 7.3\% of the \$48,768 average daily volume.
+
+\begin{table}[tbp]
+\centering
+\caption{Nine companies carried \$46.41M of the \$51.3M traded. Each traded between \$2,250 and \$3,570 per test day.}
+\label{tab:busy}
+\small
+\begin{tabular}{lrr}
+\toprule
+Company & Full sample (\$M) & Per test day (\$K) \\
+\midrule
+Nvidia & 8.17 & 2.74 \\
+Alphabet & 5.64 & 2.90 \\
+Tesla & 5.19 & 2.57 \\
+Meta & 5.09 & 3.57 \\
+Apple & 5.07 & 2.40 \\
+Netflix & 5.01 & 2.31 \\
+Amazon & 4.75 & 2.25 \\
+Microsoft & 4.34 & 2.99 \\
+Palantir & 3.15 & 2.39 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The test window was short. The test covered 61 days. Section~\ref{sec:q1} gives the smallest true Sharpe ratio that the test could detect. A set of bets with a true Sharpe ratio below that floor can show an interval that includes zero. The trades rest on even fewer observations: 29 days for the catch-up trade, 24 settlement days for the mispriced-contract trade.
+
+Contract prices were noisy (Section~\ref{sec:trade1}). GDELT also posed a timing problem: it dates each article to a calendar day. The reaction window opens at the midnight that ends the article's day. Prices may absorb a morning article before the window opens. A newswire archive with minute timestamps would let each bet start when the article appears.
+
+Strike ladders existed for 14 of the 61 companies. The sample has 198 close-above and 283 touch ladder events (Table~\ref{tab:ladder}). The ladder model covers the close-above and touch contracts that sit on a ladder of at least two strikes. Earnings, KPI, closing-bucket, up-or-down, and valuation contracts fall outside it. The identification theorem assumes a known spread. The ladder model's spread is a hidden state. A general bound on the distance between the filter's pseudo-true value and the truth in the nonlinear model, and a parametric bootstrap of the likelihood-ratio test of $\kappa=1$, remain open (Section~\ref{sec:ident} and Section~\ref{sec:trade1}).
+
+A longer test window is the next step. By \eqref{eq:power}, detecting a true Sharpe ratio of 0.20 per day with 80\% power needs 200 test days. That is 3.3 times the 61 days used here.
+
+
+\section{Conclusion}\label{sec:conclusion}
+Didisheim et al.\ \cite{kelly} find that stocks price the news shock slowly. On Polymarket the news effect was indistinguishable from zero. Contract prices closed 95.46\% (close-above) and 79.05\% (touch) of their gap to the stock within a day. Trades 1 and 2 traded that gap and earned $0.03$ and $-0.10$ per day after costs. Trade 3 bought strikes priced out of order and earned \$226.90 over the training days. All 61 companies together traded \$48,768 a day. A longer test window, a newswire archive with minute timestamps, and more trading volume per company could each narrow the intervals of Section~\ref{sec:q1}.
+
+\FloatBarrier
+\begin{thebibliography}{99}\footnotesize
+\setlength{\itemsep}{0pt}
+
+\bibitem{amihud1987} Amihud, Y. and Mendelson, H. (1987). Trading mechanisms and stock returns: An empirical investigation. \emph{Journal of Finance}, 42(3):533--553.
+\bibitem{ane2000} Ané, T. and Geman, H. (2000). Order flow, transaction clock, and normality of asset returns. \emph{Journal of Finance}, 55(5):2259--2284.
+\bibitem{clark1973} Clark, P. K. (1973). A subordinated stochastic process model with finite variance for speculative prices. \emph{Econometrica}, 41(1):135--155.
+\bibitem{durbinkoopman2012} Durbin, J. and Koopman, S. J. (2012). \emph{Time Series Analysis by State Space Methods}, 2nd ed. Oxford University Press, Oxford.
+\bibitem{blackscholes1973} Black, F. and Scholes, M. (1973). The pricing of options and corporate liabilities. \emph{Journal of Political Economy}, 81(3):637--654.
+\bibitem{kelly} Didisheim, A., Kelly, B., Pourmohammadi, M., and Tian, H. (2026). The inefficient pricing of news. NBER Working Paper 35093, April 2026. \url{https://www.nber.org/papers/w35093}
+\bibitem{holm1979} Holm, S. (1979). A simple sequentially rejective multiple test procedure. \emph{Scandinavian Journal of Statistics}, 6(2):65--70.
+\bibitem{ledoitwolf2008} Ledoit, O. and Wolf, M. (2008). Robust performance hypothesis testing with the Sharpe ratio. \emph{Journal of Empirical Finance}, 15(5):850--859.
+\bibitem{gdelt} Leetaru, K. and Schrodt, P. A. (2013). GDELT: Global data on events, location and tone, 1979--2012. Paper presented at the International Studies Association Annual Convention, San Francisco, April 2013.
+\bibitem{lo2002} Lo, A. W. (2002). The statistics of Sharpe ratios. \emph{Financial Analysts Journal}, 58(4):36--52.
+\bibitem{mackinlay1997} MacKinlay, A. C. (1997). Event studies in economics and finance. \emph{Journal of Economic Literature}, 35(1):13--39.
+\bibitem{manski2006} Manski, C. F. (2006). Interpreting the predictions of prediction markets. \emph{Economics Letters}, 91(3):425--429.
+\bibitem{neweymcfadden1994} Newey, W. K. and McFadden, D. (1994). Large sample estimation and hypothesis testing. In \emph{Handbook of Econometrics}, vol. 4, ch. 36. Elsevier, Amsterdam.
+\bibitem{white1982} White, H. (1982). Maximum likelihood estimation of misspecified models. \emph{Econometrica}, 50(1):1--25.
+\bibitem{politis1994} Politis, D. N. and Romano, J. P. (1994). The stationary bootstrap. \emph{Journal of the American Statistical Association}, 89(428):1303--1313.
+\bibitem{pm} Polymarket, Data-API trades endpoint documentation, \url{https://docs.polymarket.com}.
+\bibitem{qwen35} Qwen Team (2026). Qwen3.5: Towards native multimodal agents. \url{https://qwen.ai/blog?id=qwen3.5}. Model Qwen3.5-4B, \url{https://huggingface.co/Qwen/Qwen3.5-4B}.
+\bibitem{shreve2004} Shreve, S. E. (2004). \emph{Stochastic Calculus for Finance II: Continuous-Time Models}. Springer, New York.
+\bibitem{snowberg2010} Snowberg, E. and Wolfers, J. (2010). Explaining the favorite--long shot bias: Is it risk-love or misperceptions? \emph{Journal of Political Economy}, 118(4):723--746.
+\bibitem{tetlock2007} Tetlock, P. C. (2007). Giving content to investor sentiment: The role of media in the stock market. \emph{Journal of Finance}, 62(3):1139--1168.
+\bibitem{wikidata} Vrande\v{c}i\'{c}, D. and Kr\"{o}tzsch, M. (2014). Wikidata: A free collaborative knowledgebase. \emph{Communications of the ACM}, 57(10):78--85.
+\bibitem{wolfers2004} Wolfers, J. and Zitzewitz, E. (2004). Prediction markets. \emph{Journal of Economic Perspectives}, 18(2):107--126.
+\bibitem{yahoo} Yahoo Finance. Historical stock prices, volume, and financial statements. \url{https://finance.yahoo.com}. Accessed 2026.
+\bibitem{cmc} companiesmarketcap.com. Company market capitalization data. \url{https://companiesmarketcap.com}. Accessed 2026.
+\bibitem{qwen3emb} Zhang, Y., Li, M., Long, D., Zhang, X., Lin, H., Yang, B., Xie, P., Yang, A., Liu, D., Lin, J., Huang, F., and Zhou, J. (2025). Qwen3 Embedding: Advancing text embedding and reranking through foundation models. arXiv:2506.05176.
+\end{thebibliography}
+
+\appendix
+\footnotesize
+\section{The 61 companies}
+\label{app:companies}
+The sample contains these 61 companies: Adobe, Airbnb, Alphabet, Amazon, AMD, American Express, Apple, Arm, Bank of America, BlackRock, Broadcom, Chevron, Cloudflare, Coinbase, Costco, CrowdStrike, Datadog, Dell, Disney, DoorDash, Eli Lilly, ExxonMobil, GameStop, HP, IBM, Intel, Intuit, JPMorgan Chase, Lockheed Martin, Lyft, McDonald's, Merck, Meta, Microsoft, MicroStrategy, Moderna, Netflix, Nike, Nvidia, Oracle, Palantir, Palo Alto Networks, PayPal, Pfizer, Qualcomm, Reddit, Rivian, Robinhood, Roblox, Salesforce, Snowflake, SpaceX, Starbucks, T-Mobile, Tesla, TSMC, Uber, UnitedHealth, Walmart, Wells Fargo, and Workday.
+
+\section{Proofs}\label{app:proofs}\label{app:ladderproofs}
+The proofs use the notation of Sections~\ref{sec:ximath} and~\ref{sec:ident}.
+
+\begin{proof}[Proof of Proposition~\ref{prop:xi}]
+Under $\mathbb Q$ the log price has $X_T\mid\mathcal F_t\sim N\big(X_t-\tfrac12\sigma^2\tau_t,\ \sigma^2\tau_t\big)$. Then $p_t=\mathbb Q(X_T>k\mid\mathcal F_t)=\Phi(d_t)$ with $d_t$ as stated, and $\Phi^{-1}(p_t)=d_t$ because $\Phi$ is a bijection. Multiplying by $\sqrt{\tau_t}$ gives \eqref{eq:xBM}. Now substitute $X_t=X_{t_0}+m_X(t-t_0)+\sigma(W_t-W_{t_0})$ with $m_X=m-\tfrac12\sigma^2$, and $\tau_t=\tau_{t_0}-(t-t_0)$:
+\[
+x_t-x_{t_0}=\frac{m_X}{\sigma}(t-t_0)+(W_t-W_{t_0})+\frac{\sigma}{2}(t-t_0)=\frac{m}{\sigma}(t-t_0)+(W_t-W_{t_0}).
+\]
+The terms $\mp\tfrac12\sigma(t-t_0)$ cancel. Setting $m=0$ gives (i). The increment $W_{t_1}-W_{t_0}\sim N(0,\Delta t)$ is independent of $\mathcal F_{t_0}$, and division by $\sqrt{\Delta t}$ gives (ii). For general $m$ the increment is $N(\gamma\Delta t,\Delta t)$. That gives (iii). For (iv), $\Phi^{-1}(1-p_t)=-d_t$. A sign change leaves the variance and the independence unchanged. The convention of Section~\ref{sec:xi} fixes the sign. That sign makes $\xi>0$ good news for the stock.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:level}]
+(a) Proposition~\ref{prop:xi}(ii) gives the first claim. For \eqref{eq:sdy}, $p_t=\Phi(x_t/\sqrt{\tau_t})$ and $x$ is a $\mathbb Q$-Brownian motion. Then $dp_t=\varphi(d_t)\,dW_t/\sqrt{\tau_t}$, and $d\ell=dp/(p(1-p))$ to first order. (b) By \eqref{eq:xBM}, $x_{t_1}-x_{t_0}=(X_{t_1}-X_{t_0})/\sigma+\tfrac12\sigma\Delta t$ depends on the stock's path alone.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:eiv}]
+From \eqref{eq:state}, $\mu_t-\mu_{t-1}=\bar\kappa(g_{t-1}+\nu_t)+\eta_t$. Subtracting this from $x^*_t=x^*_{t-1}+\nu_t$ gives $g_t=(1-\bar\kappa)(g_{t-1}+\nu_t)-\eta_t$. This gives $V_g=(1-\bar\kappa)^2(V_g+\sigma_\nu^2)+\sigma_\eta^2$, and solving gives \eqref{eq:vg}. The measured regressand is $\bar\kappa g_{t-1}+\bar\kappa\nu_t+\eta_t+\varepsilon_t-\varepsilon_{t-1}$ and the measured regressor is $\hat g_{t-1}=g_{t-1}-\varepsilon_{t-1}$. The gap $g_{t-1}$ depends only on the exact state. Then $\operatorname{Cov}=\bar\kappa V_g+\sigma_\varepsilon^2$ and $\operatorname{Var}(\hat g_{t-1})=V_g+\sigma_\varepsilon^2$. Their ratio is \eqref{eq:eiv}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:ident}]
+Given $\mathcal D$, \eqref{eq:id-state} is linear in $\mu_{t-1}$ with deterministic coefficients and an independent Gaussian shock. Induction from the Gaussian $\mu_0$ gives \eqref{eq:id-moments}. For \eqref{eq:id-probit}, let $Z\sim N(0,1)$ be independent of $\mu_t$. Then $\Phi((\mu_t-c)/s)=\Pr(sZ\le\mu_t-c\mid\mu_t)$, and $\mu_t-sZ\sim N(m_t,P_t+s^2)$. By the quote-noise independence in Assumption~\ref{as:design},
+\[
+\mathbb E[p_{i,t}\mid\mathcal D]=\Phi\Big(\frac{m_t(\mathcal D)-\ln K}{\varsigma_t(\mathcal D)}\Big),\qquad \varsigma_t^2=s_t^2+P_t>0.
+\]
+The function $\Phi^{-1}\circ\mathbb E[p_{i,t}\mid\mathcal D]$ is a straight-line (affine) function of $\ln K$ with slope $-1/\varsigma_t$ and intercept $m_t/\varsigma_t$. By Assumption~\ref{as:support}, two distinct strikes occur at step $t$ and identify the slope and the intercept, and therefore $m_t(\mathcal D)=-\text{intercept}/\text{slope}$. Unrolling \eqref{eq:id-moments} shows that $m_t(\mathcal D)$ is an affine function of $(x^*_{0:t},\mathrm{news}_{1:t})$ with coefficients that depend on $(\kappa,\beta)$ alone. An affine function that is known on a nonempty open set has known coefficients. The coefficients are $1-(1-\kappa)^{n_t}$ for $x^*_t$ and $\beta$ for $\mathrm{news}_t$. Because $(1-\kappa)^{n_t}$ strictly decreases in $\kappa$ for $n_t\ge1$, both parameters are determined.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:consist}}\label{sec:consist}
+Let $W_e=(\mathcal D_e,p_e)$ be the design and observed rung prices of event $e$. The filter of Section~\ref{sec:ekf} turns $W$ into the log likelihood
+\begin{equation}\label{eq:c-ell}
+\ell(W;\theta)=\sum_{t:\,k_t\ge1}-\tfrac12\big[k_t\ln 2\pi+\ln\det F_t+r_t^{\top}F_t^{-1}r_t\big],\qquad F_t=\psi^2I+H_tS_tH_t^{\top}.
+\end{equation}
+Here $k_t$ is the number of observed rungs at step $t$, $r_t=p_t-h(\tilde x_t)$ is their forecast error, $H_t$ is the Jacobian of $h$ (its matrix of derivatives) in the state $(\mu,v)$ at the predicted state $\tilde x_t$, and $S_t$ is the predicted state covariance. The update is $\hat x_t=\tilde x_t+K_tr_t$, $K_t=S_tH_t^{\top}F_t^{-1}$, $V_t=S_t-K_tH_tS_t$, and $S_t=A_tV_{t-1}A_t^{\top}+\operatorname{diag}(\omega^2n_t,qD_t)$ with $A_t=\operatorname{diag}(1-\kappa_t,1)$. Every rung has the form $h_i=c_i\Phi\big(\sigma_i(\mu-\ln K_i)/(s^0_te^{v})\big)$ with $c_i\in\{1,2\}$ and $\sigma_i=\pm1$ fixed by the contract. The estimator maximizes $Q_E(\theta)=E^{-1}\sum_{e\le E}\ell(W_e;\theta)$ over the search box $\Theta$: $\operatorname{logit}\kappa\in[-12,27]$, $\beta\in[-5,5]$, $\ln\omega\in[-9,-1]$, $\ln\psi\in[-8,0]$, and $\ln q,\ln P_{0v},\ln P_{0\mu}\in[-14,2]$. The box is compact with $\psi^2\ge e^{-16}$. Write $Q=\mathbb E\,\ell$. The assumptions are as follows.
+\begin{assumption}[Independent events]\label{c:iid} The $W_e$ are independent with one common law.\end{assumption}
+\begin{assumption}[Bounded design]\label{c:bdd} Almost surely an event has at most $\bar T$ steps and $\bar R$ observed rungs per step, $1\le n_t\le\bar n$, $D_t\le\bar D$, $s^0_t\ge s_{\rm lo}>0$, and $|x^*_t|,|\mathrm{news}_t|,|\ln K_i|,|v_0|\le L$.\end{assumption}
+\begin{assumption}[Second moment]\label{c:mom} $\mathbb E\sum_t\|p_t\|^2<\infty$.\end{assumption}
+\begin{assumption}[Global, unique maximizer]\label{c:max} $Q_E(\hat\theta_E)\ge\sup_\Theta Q_E-\eta_E$ with $\eta_E\to0$ almost surely, and $Q$ has exactly one maximizer $\theta^*$ in $\Theta$.\end{assumption}
+
+\begin{lemma}[Continuity and domination]\label{lem:c-dom}
+Under Assumption~\ref{c:bdd}, for all real prices $p$ the map $\theta\mapsto\ell(W;\theta)$ is continuous on $\Theta$, and $\sup_\Theta|\ell|\le g_0+g_1\sum_t\|p_t\|+g_2\sum_t\|p_t\|^2=:G(W)$ with constants $g_j$ that depend only on the box and the constants of Assumption~\ref{c:bdd}. So $\mathbb EG<\infty$ under Assumption~\ref{c:mom}.
+\end{lemma}
+\begin{proof}
+Continuity follows by induction over steps, because $F_t\succeq e^{-16}I$. Since $V_t\preceq S_t$ and $A_t^{\top}A_t\preceq I$, $\operatorname{tr}S_t\le C_V$ for a constant $C_V$. Since $H_tS_tH_t^{\top}\preceq F_t$ and $\|F_t^{-1/2}\|\le e^{8}$, the gain obeys $\|K_t\|\le C_K:=C_V^{1/2}e^{8}$. Every $h_i\in[0,2]$, so $\|r_t\|\le\|p_t\|+2\sqrt{\bar R}$. The predicted $v$ moves by at most $C_K\|r_u\|$ per update, so $|\tilde v_t|\le B(p):=L+C_K\sum_u\|r_u\|$, the spread is at least $s_{\rm lo}e^{-B(p)}$, and every row of $H_t$ has squared norm at most $C_H^2:=4(e^{2B(p)}/(2\pi s_{\rm lo}^2)+1)$. Hence $\ln\det F_t\ge k_t\ln\psi^2$ bounds each step term of \eqref{eq:c-ell} above by $8\bar R$, while $\ln\det F_t\le k_t[\ln(1+C_H^2C_V)+2B(p)]$ and $r_t^{\top}F_t^{-1}r_t\le e^{16}\|r_t\|^2$ bound it below.
+\end{proof}
+
+\begin{theorem}[Part (a): consistency of the filter estimator]\label{thm:c-main}
+Under Assumptions~\ref{c:iid}--\ref{c:max}, $\hat\theta_E\to\theta^*$ almost surely (Theorem 2.1 of \cite{neweymcfadden1994}).
+\end{theorem}
+\begin{proof}
+Lemma~\ref{lem:c-dom} gives continuity and a dominating function with finite mean. The uniform law of large numbers for compact $\Theta$ \cite[Lemma 2.4]{neweymcfadden1994} then gives $\Delta_E:=\sup_\Theta|Q_E-Q|\to0$ almost surely and continuity of $Q$. For an open ball $N$ around $\theta^*$, $\varepsilon:=Q(\theta^*)-\sup_{\Theta\setminus N}Q>0$ by compactness and uniqueness. Also $Q(\hat\theta_E)\ge Q_E(\hat\theta_E)-\Delta_E\ge Q_E(\theta^*)-\eta_E-\Delta_E\ge Q(\theta^*)-\eta_E-2\Delta_E$. Once $\eta_E+2\Delta_E<\varepsilon$ this exceeds $\sup_{\Theta\setminus N}Q$, so $\hat\theta_E\in N$.
+\end{proof}
+
+Drop $v_t$ and let $p_{i,t}=\alpha_{i,t}+H_{i,t}\mu_t+e_{i,t}$ with $e_{i,t}\sim N(0,\psi^2)$, known nonzero $H_{i,t}$ and $\alpha_{i,t}$ bounded by $L$, and the state of \eqref{eq:id-state}. The parameter is $(\kappa,\beta,\omega,\psi,P_{0\mu})$. Assume the data follow this model at $\theta_0$, Assumption~\ref{as:design} holds, the joint support of $(x^*_{0:t},\mathrm{news}_{1:t})$ given $n_{1:t}$ contains an open ball for some step $t$, and with positive probability an event has two observed steps.
+\begin{proof}[Proof of (b)]
+The filter is then the exact Kalman filter, and \eqref{eq:c-ell} is the log of the exact conditional density of $p$ given $\mathcal D$ \cite{durbinkoopman2012}. So $Q(\theta_0)-Q(\theta)=\mathbb E\,\mathrm{KL}\ge0$, and equality forces equal Gaussian laws, hence equal means and covariances. The means are affine in $(x^*_{0:t},\mathrm{news}_{1:t})$ with coefficients $1-(1-\kappa)^{n_t}$ and $\beta$ by \eqref{eq:id-moments}. Two affine functions that agree on an open ball have equal coefficients, so $\kappa=\kappa_0$ and $\beta=\beta_0$. For an event with two observed steps, with rung $i$ at step 1 and rung $j$ at step 2, $a_u=(1-\kappa_0)^{n_u}$, and state variances $P_1,P_2$ after the steps, $\operatorname{Cov}(p_{i,1},p_{j,2}\mid\mathcal D)=H_{i,1}H_{j,2}a_2P_1$, $\operatorname{Var}(p_{i,1}\mid\mathcal D)=H_{i,1}^2P_1+\psi^2$ and $\operatorname{Var}(p_{j,2}\mid\mathcal D)=H_{j,2}^2P_2+\psi^2$. These give $P_1$, $\psi^2$, and $P_2$ in turn, and \eqref{eq:id-moments} gives $\omega^2=(P_2-a_2^2P_1)/n_2$ and $P_{0\mu}=(P_1-\omega^2n_1)/a_1^2$. So $\theta_0$ is the only maximizer, $\theta^*=\theta_0$, and Theorem~\ref{thm:c-main} applies (the bound of Lemma~\ref{lem:c-dom} holds with simpler constants).
+\end{proof}
+Because $\mathbb E\,\Phi(\mu)$ differs from $\Phi(\mathbb E\,\mu)$ in the nonlinear model, the filter's forecast density differs from the true conditional density. The distance $\theta^*-\theta_0$ (the linearization error) grows with the state variance and vanishes at variance $0$.
+
+Under Assumption~\ref{as:scale} let $g_{i,t}(\vartheta;\mathcal D)=c_i\Phi\big(\sigma_i(m_t-\ln K_i)/\sqrt{s_t^2+P_t}\big)$ with $m_t,P_t$ from \eqref{eq:id-moments} and $\vartheta=(\kappa,\beta,\omega,P_{0\mu})$. The estimator $\hat\vartheta_E$ minimizes $E^{-1}\sum_e\sum_t\sum_{i\in O_t}(p_{i,t}-g_{i,t})^2$ over the matching coordinates of the box. Assume the data follow the nonlinear model of Section~\ref{sec:ident} at an interior $\vartheta_0$, Assumptions~\ref{as:design}--\ref{as:support} hold, and with positive probability an event has two observed steps in each of which some log strike varies given the other design components.
+\begin{proof}[Proof of (c)]
+The objective is continuous and bounded by $2\|p\|^2+8\bar T\bar R$, so Theorem~\ref{thm:c-main} applies once the maximizer is unique. By \eqref{eq:id-probit} the prices have conditional mean $g_{i,t}(\vartheta_0)$, so $Q(\vartheta_0)-Q(\vartheta)=\mathbb E\sum(g_{i,t}(\vartheta)-g_{i,t}(\vartheta_0))^2\ge0$. Equality gives $g_{i,t}(\vartheta)=g_{i,t}(\vartheta_0)$ for almost every design. Since $\Phi^{-1}(g_{i,t}/c_i)$ is affine in $\ln K_i$ with slope $-\sigma_i/\sqrt{s_t^2+P_t}$ and intercept $\sigma_im_t/\sqrt{s_t^2+P_t}$, agreement at two strikes gives $m_t(\vartheta)=m_t(\vartheta_0)$ and $P_t(\vartheta)=P_t(\vartheta_0)$. The argument of part (b) then returns $\kappa,\beta$ from $m_t$ and $\omega^2,P_{0\mu}$ from $P_1,P_2$.
+\end{proof}
+
+We simulated $E=40{,}000$ events from the nonlinear model (5 steps of 4 rungs, known spread, unclipped prices, $\kappa_0=0.263$, $\psi=0.045$). At the thesis noise scale ($\omega=0.004$, $P_{0\mu}=10^{-4}$) the filter estimator gave $\hat\kappa=0.2624$ and mean matching gave $0.2629$. With a noisier state ($\omega$ raised 5 times to 0.02 and $P_{0\mu}$ raised 10 times to $10^{-3}$) the filter gave $\hat\kappa=0.2525$ and mean matching gave $0.2632$. The standard error of $\hat\kappa$ is about $0.0012$ at this $E$. The linearization error is therefore small at the data's scale and grows with the state variance.
+
+With an interior $\theta^*$, twice differentiable $\ell$ with the derivative moment bounds of Theorem 3.1 of \cite{neweymcfadden1994} (assumed), and invertible $A=-\mathbb E\nabla^2\ell$, $\sqrt E(\hat\theta_E-\theta^*)\to N(0,A^{-1}BA^{-1})$ with $B=\operatorname{Var}(\nabla\ell)$. In the linear model $B=A$. In the nonlinear model the sandwich estimate $\hat A^{-1}\hat B\hat A^{-1}/E$ (the score variance between two inverse curvatures) or a bootstrap over whole events gives valid standard errors.
+
+
+\end{document}

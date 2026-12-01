@@ -34,7 +34,7 @@ style: |
   section { align-content: start; line-height: normal; }
   h1 { padding-bottom: 0; border-bottom: none; margin-bottom: 11px; }
   section::after { display: none; }
-  section::before { content: "20"; position: absolute; font-size: 18px; color: #8a95a3; padding: 0; right: 40px; bottom: 24px; }
+  section::before { content: "18"; position: absolute; font-size: 18px; color: #8a95a3; padding: 0; right: 40px; bottom: 24px; }
   svg text { font-family: "Inter", sans-serif; }
   .iv { display: block; font-size: 14px; color: #8a95a3; font-weight: 400; }
   td { vertical-align: top; }
@@ -49,32 +49,43 @@ style: |
   .tb table { font-size: 19px; width: 100%; margin-top: 0; }
   .tb td, .tb th { padding: 8px 14px; }
   .tb td.n, .tb th.n { text-align: right; }
+  .chart { flex: 2.3; }
+  .chart svg { height: 520px; width: auto; }
+  .cols { height: 560px; }
+  .big { font-size: 30px; font-weight: 700; color: #14365d; line-height: 1.3; border-left: 6px solid #14365d; padding-left: 20px; }
+  .wide { height: 520px; display: flex; flex-direction: column; justify-content: center; }
+  .wide li { font-size: 23px; margin-bottom: 14px; }
+  .side li.s { font-size: 21px; }
+  .flow { display: flex; gap: 14px; align-items: stretch; margin-top: 30px; }
+  .st { flex: 1; border: 2px solid #d9dee5; border-radius: 12px; padding: 22px 22px; }
+  .st .sn { width: 34px; height: 34px; border-radius: 50%; background: #14365d; color: #fff; font-weight: 700; font-size: 19px; display: flex; align-items: center; justify-content: center; }
+  .st .tt { font-size: 26px; font-weight: 700; color: #14365d; margin: 14px 0 12px 0; line-height: 1.2; }
+  .st p { font-size: 20px; line-height: 1.35; margin: 0 0 10px 0; }
+  .fa { align-self: center; font-size: 30px; font-weight: 700; color: #14365d; }
+  .then { margin-top: 34px; font-size: 24px; font-weight: 700; color: #14365d; border-left: 6px solid #14365d; padding-left: 20px; }
+  .box { margin-top: 18px; font-size: 26px; font-weight: 700; color: #14365d; border-left: 6px solid #14365d; padding-left: 20px; }
+  .flow { margin-top: 44px; }
+  .then { margin-top: 64px; }
 ---
 
-# Polymarket volume of the nine busiest companies
+# Setup of experiment
 
-<div class="cols">
-<div class="tb">
-<table><tr><th>Company</th><th class="n">Year ($M)</th><th class="n">Typical test day ($K)</th></tr>
-<tr><td>Nvidia</td><td class="n">8.17</td><td class="n">2.74</td></tr>
-<tr><td>Alphabet</td><td class="n">5.64</td><td class="n">2.90</td></tr>
-<tr><td>Tesla</td><td class="n">5.19</td><td class="n">2.57</td></tr>
-<tr><td>Meta</td><td class="n">5.09</td><td class="n">3.57</td></tr>
-<tr><td>Apple</td><td class="n">5.07</td><td class="n">2.40</td></tr>
-<tr><td>Netflix</td><td class="n">5.01</td><td class="n">2.31</td></tr>
-<tr><td>Amazon</td><td class="n">4.75</td><td class="n">2.25</td></tr>
-<tr><td>Microsoft</td><td class="n">4.34</td><td class="n">2.99</td></tr>
-<tr><td>Palantir</td><td class="n">3.15</td><td class="n">2.39</td></tr></table>
+<div class="flow">
+<div class="st"><div class="sn">1</div><div class="tt">Bet on the news</div>
+<p>Each test day from Aug 28 to Oct 29, 2026 we bet on every company with news.</p>
+<p>The bet followed the direction of the news.</p>
+<p>We sold each bet a day later.</p></div>
+<div class="fa">&rarr;</div>
+<div class="st"><div class="sn">2</div><div class="tt">Score the bets</div>
+<p>Money: profit per $1 bet.</p>
+<p>Standardized move: each price move turned into the stock move that would cause it. Cheap and expensive contracts then count the same.</p></div>
+<div class="fa">&rarr;</div>
+<div class="st"><div class="sn">3</div><div class="tt">Compare three versions of the news</div>
+<p>Raw news: the day's articles.</p>
+<p>Predictable news: the part that company traits predict.</p>
+<p>News shock: the rest.</p></div>
 </div>
 
-<div class="side">
-<ul>
-<li>These nine held $46M of the $51M traded across all 61 companies.</li>
-<li>Bets on these nine earned −0.12 in ξ. Bets on all 61 earned −0.09.</li>
-<li>Bets earned no more on days with little trading.</li>
-<li>Earning $1M a year at a 1% daily edge would take $4M of trading a day. All 61 companies traded $0.05M a day.</li>
-</ul>
-</div>
-</div>
+<div class="then">Then we model how Polymarket follows the stock and test three trades built on the model.</div>
 
-<div class="trk">Part II: Prediction &rsaquo; <b>Polymarket volume of the nine busiest companies</b></div>
+<div class="trk">Results &rsaquo; <b>Setup of experiment</b></div>

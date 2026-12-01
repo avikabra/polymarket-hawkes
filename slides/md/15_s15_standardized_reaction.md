@@ -5,6 +5,7 @@ paginate: true
 style: |
   section { font-family: "Inter", sans-serif; padding: 44px 64px; color: #1b2430; }
   h1 { font-size: 44px; color: #14365d; margin: 0 0 16px 0; }
+  h1 { font-size: 31px; }
   h3 { font-size: 27px; font-weight: 500; line-height: 1.3; margin: 0 0 20px 0; }
   h4 { font-size: 22px; color: #14365d; margin: 14px 0 6px 0; text-transform: uppercase; letter-spacing: 0.04em; }
   p { font-size: 22px; margin: 6px 0; }
@@ -151,36 +152,74 @@ style: |
   .ar { padding-left: 38px; text-align: center; color: #14365d; font-size: 20px; line-height: 22px; font-weight: 700; }
   .fb .eqs { font-size: 18px; margin-top: 3px; }
   .cr .cg { font-size: 14px; color: #5b6573; margin-top: 1px; }
-  .idx { font-size: 17px; padding: 0 4px 6px 4px; color: #2c3747; }
-  .row { display: flex; gap: 12px; height: 236px; align-items: stretch; }
+  .cols { display: flex; gap: 20px; margin-top: 2px; height: 524px; }
+  .r1 { height: 154px; } .r2 { height: 132px; } .r3 { height: 126px; }
+  .prob { width: 315px; flex: none; background: #f4f6f8; border: 1.5px solid #c9d3df; padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+  .hd { font-size: 22px; font-weight: 700; color: #14365d; }
+  .lead { font-size: 19px; line-height: 1.3; }
+  .card { background: #fff; border: 1.5px solid #14365d; padding: 8px 10px; font-size: 18px; line-height: 1.3; }
+  .card .ct { font-weight: 700; color: #14365d; font-size: 19px; margin-bottom: 2px; }
+  .corr { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .intu { font-size: 18px; line-height: 1.3; margin: 2px 0 8px 0; }
+  .row { display: flex; gap: 10px; align-items: stretch; }
   .row .sn { align-self: center; margin: 0; }
-  .lt { flex: 1; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
-  .lt .tt { font-size: 27px; font-weight: 700; color: #14365d; margin-bottom: 4px; }
-  .lt .dd { font-size: 20px; line-height: 1.3; }
-  .cr2 { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
-  .cr2 div { font-size: 19px; line-height: 1.25; border: 1.5px solid #14365d; background: #fff; padding: 4px 10px; align-self: flex-start; }
-  .rt { flex: 1.1; background: #eef3f9; border-left: 5px solid #14365d; padding: 10px 18px; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
-  .rt .e { font-size: 36px; }
-  .rt .n { font-size: 20px; line-height: 1.35; color: #2c3747; margin-top: 8px; }
-  .ar { margin-left: 0; width: 30px; text-align: center; color: #14365d; font-size: 18px; line-height: 20px; height: 20px; font-weight: 700; }
+  .rt { flex: 1; background: #eef3f9; border-left: 5px solid #14365d; padding: 8px 16px; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+  .rt .tt { font-size: 18px; font-weight: 700; color: #14365d; margin-bottom: 1px; }
+  .rt .e { font-size: 26px; line-height: 1.25; }
+  .rt .n { font-size: 16px; line-height: 1.3; color: #2c3747; margin-top: 3px; }
+  .rt.h { flex-direction: row; align-items: center; gap: 14px; }
+  .rt.h .l { flex: none; }
+  .ar { margin-left: 4px; width: 30px; text-align: center; color: #14365d; font-size: 18px; line-height: 14px; height: 14px; font-weight: 700; }
   .trk { position: absolute; left: 64px; bottom: 20px; font-size: 16px; color: #5b6573; }
   .trk b { color: #14365d; }
   section { align-content: start; line-height: normal; }
-  h1 { padding-bottom: 0; border-bottom: none; margin-bottom: 11px; }
+  h1 { padding-bottom: 0; border-bottom: none; }
   section::after { display: none; }
-  section::before { content: "13"; position: absolute; font-size: 18px; color: #8a95a3; padding: 0; right: 40px; bottom: 24px; }
+  .r1 { height: 144px !important; } .r2 { height: 176px !important; } .r3 { height: 118px !important; }
+  section::before { content: "15"; position: absolute; font-size: 18px; color: #8a95a3; padding: 0; right: 40px; bottom: 24px; }
+  .cols { height: auto !important; }
+  .corr { height: 545px; }
+  .intu { font-size: 16.5px !important; margin: 0 0 6px 0 !important; }
+  .hd { margin: 0 !important; }
+  .why { font-size: 17px; line-height: 1.3; margin-top: 6px; padding: 6px 12px; border: 1.5px solid #14365d; }
+  .r1 { height: 118px !important; } .r2 { height: 134px !important; } .r3 { height: 102px !important; }
+  .rt .n { font-size: 14.5px !important; line-height: 1.25 !important; }
+  .rt .e { font-size: 24px !important; }
+  .prob { height: 545px; }
+  .prob { height: 500px !important; padding: 18px 16px !important; justify-content: space-evenly !important; gap: 0 !important; }
+  .corr { height: 500px !important; }
+  .why { font-size: 17px; line-height: 1.35; margin-top: 8px; padding: 8px 14px; border: 1.5px solid #14365d; }
+  .why .wt { font-size: 19px; font-weight: 700; color: #14365d; margin-bottom: 3px; }
+  .prob { height: 478px !important; }
+  .corr { height: 478px !important; }
+  .intu { font-size: 15.5px !important; line-height: 1.25 !important; margin: 0 0 4px 0 !important; }
+  .why { font-size: 15.5px !important; line-height: 1.3 !important; margin-top: 6px !important; padding: 5px 12px !important; }
+  .why .wt { font-size: 17px !important; margin-bottom: 1px !important; }
+  h1 { font-size: 44px !important; margin: 0 0 12px 0 !important; }
 ---
 
-# Polymarket reaction
+# Standardizing contract price moves
 
-<div class="idx">Indices: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>k</mi></mrow></math></span> is a company, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>c</mi></mrow></math></span> is a contract, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>d</mi></mrow></math></span> is a day, and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>m</mi><mi>d</mi></msub></mrow></math></span> is the midnight after day <span style="white-space:nowrap"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>d</mi></mrow></math></span>.</span></div>
-
-<div class="row"><div class="sn">1</div>
-<div class="lt"><div class="tt">Contract reaction</div><div class="dd" style="white-space:nowrap">The change in a contract's log-odds over the 24<br>hours after day <span style="white-space:nowrap"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>d</mi></mrow></math></span>.</span> The sign flips if YES pays when<br>the stock falls.</div></div>
-<div class="rt"><div class="e"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>y</mi><mrow><mi>c</mi><mo separator="true">,</mo><mi>d</mi></mrow></msub><mo>=</mo><msub><mi mathvariant="normal">ℓ</mi><mi>c</mi></msub><mo stretchy="false">(</mo><msub><mi>m</mi><mi>d</mi></msub><mo>+</mo><mn>24</mn><mtext> </mtext><mi mathvariant="normal">h</mi><mo stretchy="false">)</mo><mo>−</mo><msub><mi mathvariant="normal">ℓ</mi><mi>c</mi></msub><mo stretchy="false">(</mo><msub><mi>m</mi><mi>d</mi></msub><mo stretchy="false">)</mo></mrow></math></span></div><div class="n"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi mathvariant="normal">ℓ</mi><mi>c</mi></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow></math></span> is the log-odds of contract <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>c</mi></mrow></math></span>'s last trade before time <span style="white-space:nowrap"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>t</mi></mrow></math></span>.</span> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>y</mi><mo>&gt;</mo><mn>0</mn></mrow></math></span> means good news for the stock. A contract that resolves inside the 24 hours uses its last trade before resolution.</div></div></div>
+<div class="cols">
+<div class="prob">
+<div class="hd">Problem</div>
+<div class="lead">A contract's price change means different things for different contracts.</div>
+<div class="card"><div class="ct">Price near 0 or 1</div>The same stock move changes a 5&cent; contract's price by a different amount than a 90&cent; contract's price.</div>
+<div class="card"><div class="ct">Time left</div>The same stock move changes a contract's price more as its date comes closer.</div>
+<div class="lead">We need a reaction that means the same thing for every contract.</div>
+</div>
+<div class="corr">
+<div class="hd">Correction</div>
+<div class="intu">&xi; turns the contract-price formula around. &xi; changes a price move into the stock move that would cause it. A close-above contract's price is the chance of closing above the strike. We measure the stock's distance from the strike in volatility units.</div>
+<div class="row r1"><div class="sn">1</div>
+<div class="rt"><div class="tt">Distance from the strike</div><div class="e"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>z</mi><mi>c</mi></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><msup><mi mathvariant="normal">Φ</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo stretchy="false">(</mo><msub><mi>p</mi><mi>c</mi></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo stretchy="false">)</mo></mrow></math></span> &nbsp;&nbsp;&nbsp; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>x</mi><mi>c</mi></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>z</mi><mi>c</mi></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><msqrt><mrow><msub><mi>τ</mi><mi>c</mi></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow></msqrt></mrow></math></span></div><div class="n"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>z</mi><mi>c</mi></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow></math></span> is the distance from the strike in standard deviations and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>x</mi><mi>c</mi></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow></math></span> is that distance in volatility units. <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msup><mi mathvariant="normal">Φ</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup></mrow></math></span> is the inverse standard normal distribution function. <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>p</mi><mi>c</mi></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow></math></span> is contract <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>c</mi></mrow></math></span>'s last trade price before time <span style="white-space:nowrap"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>t</mi></mrow></math></span>.</span> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>τ</mi><mi>c</mi></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow></math></span> is the time left until its date, in years of 252 trading days.</div></div></div>
 <div class="ar">&darr;</div>
-<div class="row"><div class="sn">2</div>
-<div class="lt"><div class="tt">Company reaction</div><div class="dd">The dollar-weighted average of the company's contract reactions. A contract is included when it meets three criteria:</div>
-<div class="cr2"><div>Open at <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>m</mi><mi>d</mi></msub></mrow></math></span></div><div>$1,000 traded through day <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>d</mi></mrow></math></span></div><div>Trades in the 24 hours</div></div></div>
-<div class="rt"><div class="e"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>y</mi><mrow><mi>k</mi><mo separator="true">,</mo><mi>d</mi></mrow></msub><mo>=</mo><mstyle scriptlevel="0" displaystyle="true"><mfrac><mrow><munder><mo>∑</mo><mrow><mi>c</mi><mo>∈</mo><mi>k</mi></mrow></munder><msub><mi>w</mi><mrow><mi>c</mi><mo separator="true">,</mo><mi>d</mi></mrow></msub><mtext> </mtext><msub><mi>y</mi><mrow><mi>c</mi><mo separator="true">,</mo><mi>d</mi></mrow></msub></mrow><mrow><munder><mo>∑</mo><mrow><mi>c</mi><mo>∈</mo><mi>k</mi></mrow></munder><msub><mi>w</mi><mrow><mi>c</mi><mo separator="true">,</mo><mi>d</mi></mrow></msub></mrow></mfrac></mstyle></mrow></math></span></div><div class="n"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>w</mi><mrow><mi>c</mi><mo separator="true">,</mo><mi>d</mi></mrow></msub></mrow></math></span> is the dollars traded in contract <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>c</mi></mrow></math></span> on day <span style="white-space:nowrap"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>d</mi></mrow></math></span>.</span></div></div></div>
-<div class="trk">Part II: Prediction &rsaquo; <b>Polymarket reaction</b></div>
+<div class="row r2"><div class="sn">2</div>
+<div class="rt h"><div class="l"><div class="tt">Contract reaction</div><div class="e"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>ξ</mi><mrow><mi>c</mi><mo separator="true">,</mo><mi>d</mi></mrow></msub><mo>=</mo><mstyle scriptlevel="0" displaystyle="true"><mfrac><mrow><msub><mi>x</mi><mi>c</mi></msub><mo stretchy="false">(</mo><msub><mi>m</mi><mi>d</mi></msub><mo>+</mo><mn>24</mn><mtext> </mtext><mi mathvariant="normal">h</mi><mo stretchy="false">)</mo><mo>−</mo><msub><mi>x</mi><mi>c</mi></msub><mo stretchy="false">(</mo><msub><mi>m</mi><mi>d</mi></msub><mo stretchy="false">)</mo></mrow><msqrt><mrow><mi mathvariant="normal">Δ</mi><msub><mi>t</mi><mrow><mi>c</mi><mo separator="true">,</mo><mi>d</mi></mrow></msub></mrow></msqrt></mfrac></mstyle></mrow></math></span></div></div><div class="n"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi mathvariant="normal">Δ</mi><msub><mi>t</mi><mrow><mi>c</mi><mo separator="true">,</mo><mi>d</mi></mrow></msub><mo>=</mo><msub><mi>τ</mi><mi>c</mi></msub><mo stretchy="false">(</mo><msub><mi>m</mi><mi>d</mi></msub><mo stretchy="false">)</mo><mo>−</mo><msub><mi>τ</mi><mi>c</mi></msub><mo stretchy="false">(</mo><msub><mi>m</mi><mi>d</mi></msub><mo>+</mo><mn>24</mn><mtext> </mtext><mi mathvariant="normal">h</mi><mo stretchy="false">)</mo></mrow></math></span> is the trading time the 24 hours span. The sign flips if YES pays when the stock falls. A <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>ξ</mi></mrow></math></span> of 1 means a one-standard-deviation stock move. A 5&cent; and a 90&cent; contract count equally. Under the stock model <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>ξ</mi></mrow></math></span> is exactly standard normal (proved in the paper).</div></div></div>
+<div class="ar">&darr;</div>
+<div class="row r3"><div class="sn">3</div>
+<div class="rt h"><div class="l"><div class="tt">Company reaction</div><div class="e"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>ξ</mi><mrow><mi>k</mi><mo separator="true">,</mo><mi>d</mi></mrow></msub><mo>=</mo><mstyle scriptlevel="0" displaystyle="true"><mfrac><mrow><munder><mo>∑</mo><mrow><mi>c</mi><mo>∈</mo><mi>k</mi></mrow></munder><msub><mi>w</mi><mrow><mi>c</mi><mo separator="true">,</mo><mi>d</mi></mrow></msub><mtext> </mtext><msub><mi>ξ</mi><mrow><mi>c</mi><mo separator="true">,</mo><mi>d</mi></mrow></msub></mrow><mrow><munder><mo>∑</mo><mrow><mi>c</mi><mo>∈</mo><mi>k</mi></mrow></munder><msub><mi>w</mi><mrow><mi>c</mi><mo separator="true">,</mo><mi>d</mi></mrow></msub></mrow></mfrac></mstyle></mrow></math></span></div></div><div class="n">The contracts and weights <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>w</mi><mrow><mi>c</mi><mo separator="true">,</mo><mi>d</mi></mrow></msub></mrow></math></span> are those of the company reaction before, limited to contracts that pay on closing above a price or touching one. A touching contract uses <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msup><mi mathvariant="normal">Φ</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mi mathvariant="normal">/</mi><mn>2</mn><mo stretchy="false">)</mo></mrow></math></span> for <span style="white-space:nowrap"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>z</mi><mi>c</mi></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow></math></span>.</span></div></div></div>
+<div class="why"><div class="wt">Where we use <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>ξ</mi></mrow></math></span></div><div>1. The news score is trained to predict <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>ξ</mi></mrow></math></span>.</div><div>2. If Polymarket keeps up with the stock, a contract's <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>ξ</mi></mrow></math></span> equals the stock's own move in the same units.</div></div>
+</div>
+</div>
+<div class="trk">Part II: Prediction &rsaquo; <b>Standardizing contract price moves</b></div>

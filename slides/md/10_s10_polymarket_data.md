@@ -5,6 +5,7 @@ paginate: true
 style: |
   section { font-family: "Inter", sans-serif; padding: 44px 64px; color: #1b2430; }
   h1 { font-size: 44px; color: #14365d; margin: 0 0 16px 0; }
+  h1 { font-size: 41px; }
   h3 { font-size: 27px; font-weight: 500; line-height: 1.3; margin: 0 0 20px 0; }
   h4 { font-size: 22px; color: #14365d; margin: 14px 0 6px 0; text-transform: uppercase; letter-spacing: 0.04em; }
   p { font-size: 22px; margin: 6px 0; }
@@ -46,10 +47,10 @@ style: |
   section { align-content: start; line-height: normal; }
   h1 { padding-bottom: 0; border-bottom: none; margin-bottom: 11px; }
   section::after { display: none; }
-  section::before { content: "9"; position: absolute; font-size: 18px; color: #8a95a3; padding: 0; right: 40px; bottom: 24px; }
+  section::before { content: "10"; position: absolute; font-size: 18px; color: #8a95a3; padding: 0; right: 40px; bottom: 24px; }
 ---
 
-# Polymarket contracts and trades
+# Polymarket lists 22,563 contracts on these companies
 
 <div class="cols">
 <div class="steps">
